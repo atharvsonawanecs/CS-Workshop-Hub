@@ -1,0 +1,501 @@
+/* ==========================================================================
+   CS WORKSHOP HUB — LOGIN GATEWAY & ROLE DASHBOARDS
+   7 Branded Role Modules + Collapsible Sidebar Workspace Shell
+   ========================================================================== */
+
+/* Login Gateway */
+.login-gateway-wrap {
+  padding: clamp(2.25rem, 4.5vw, 3.75rem) 0;
+  background: var(--cool-light-gray);
+  min-height: calc(100vh - 200px);
+}
+
+.role-select-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 275px), 1fr));
+  gap: 1.15rem;
+}
+
+.role-card {
+  background: var(--pure-white);
+  border: 1px solid var(--border-gray);
+  border-top: 4px solid var(--role-accent, var(--royal-blue));
+  border-radius: var(--radius-md);
+  padding: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  cursor: pointer;
+  text-align: left;
+  transition: transform var(--t-fast), box-shadow var(--t-fast), border-color var(--t-fast);
+  box-shadow: var(--shadow-xs);
+}
+
+.role-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--role-accent, var(--royal-blue));
+}
+
+.role-icon-box {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  background: var(--role-bg, var(--soft-sky-blue));
+  color: var(--role-accent, var(--royal-blue));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Specific Role Branded Login Form Card */
+.role-login-shell {
+  max-width: 960px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  background: var(--pure-white);
+  border: 1px solid var(--border-gray);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+}
+
+.role-login-brand {
+  background: var(--role-dark, var(--deep-navy));
+  color: var(--pure-white);
+  padding: clamp(1.75rem, 3vw, 2.5rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.5rem;
+  position: relative;
+}
+
+.role-login-brand h2 {
+  color: var(--pure-white);
+  font-size: 1.65rem;
+}
+
+.role-login-brand p {
+  color: var(--navy-text-muted);
+  font-size: 0.9rem;
+}
+
+.role-login-form-side {
+  padding: clamp(1.75rem, 3vw, 2.5rem);
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+/* Dashboard Workspace Shell */
+.dashboard-shell {
+  display: grid;
+  grid-template-columns: 262px minmax(0, 1fr);
+  min-height: calc(100vh - var(--header-height) - 34px);
+  background: var(--cool-light-gray);
+  transition: grid-template-columns var(--t-base);
+}
+
+.dashboard-shell.is-collapsed {
+  grid-template-columns: 74px minmax(0, 1fr);
+}
+
+.dashboard-shell.is-collapsed .dash-user-meta,
+.dashboard-shell.is-collapsed .dash-nav-group-label,
+.dashboard-shell.is-collapsed .dash-nav-item-left span,
+.dashboard-shell.is-collapsed .dash-count-pill {
+  display: none;
+}
+
+.dashboard-shell.is-collapsed .dash-user-card,
+.dashboard-shell.is-collapsed .dash-nav-item {
+  justify-content: center;
+  padding-inline: 0.5rem;
+}
+
+.dash-collapse-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.42rem 0.65rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--navy-border);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--navy-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--t-fast), color var(--t-fast);
+}
+
+.dash-collapse-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--pure-white);
+}
+
+.dashboard-shell.is-collapsed .dash-collapse-btn {
+  justify-content: center;
+}
+
+.dashboard-shell.is-collapsed .dash-collapse-btn span {
+  display: none;
+}
+
+.dash-sidebar {
+  background: var(--deep-navy);
+  color: var(--pure-white);
+  border-right: 1px solid var(--navy-border);
+  display: flex;
+  flex-direction: column;
+  padding: 1.1rem 0.85rem;
+  gap: 1rem;
+  position: sticky;
+  top: var(--header-height);
+  height: calc(100vh - var(--header-height));
+  overflow-y: auto;
+}
+
+.dash-user-card {
+  padding: 0.85rem;
+  background: var(--deep-navy-elevated);
+  border: 1px solid var(--navy-border);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.dash-user-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--pure-white);
+  line-height: 1.2;
+}
+
+.dash-user-role {
+  font-size: 0.73rem;
+  color: var(--soft-sky-blue);
+}
+
+.dash-nav-group-label {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--navy-text-subtle);
+  padding: 0.25rem 0.65rem;
+}
+
+.dash-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.dash-nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  padding: 0.56rem 0.72rem;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: transparent;
+  color: var(--navy-text-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color var(--t-fast), color var(--t-fast);
+}
+
+.dash-nav-item-left {
+  display: flex;
+  align-items: center;
+  gap: 0.58rem;
+  min-width: 0;
+}
+
+.dash-nav-item-left span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash-nav-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--pure-white);
+}
+
+.dash-nav-item.is-active {
+  background: var(--royal-blue);
+  color: var(--pure-white);
+  font-weight: 600;
+}
+
+.dash-count-pill {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 0.1rem 0.42rem;
+  border-radius: var(--radius-pill);
+  background: rgba(220, 235, 250, 0.16);
+  color: var(--soft-sky-blue);
+}
+
+.dash-nav-item.is-active .dash-count-pill {
+  background: rgba(255, 255, 255, 0.22);
+  color: var(--pure-white);
+}
+
+.dash-sidebar-footer {
+  margin-top: auto;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--navy-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.dash-main {
+  padding: clamp(1.1rem, 2.4vw, 2rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+}
+
+.dash-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border-gray);
+}
+
+.dash-topbar h1 {
+  font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+  font-weight: 700;
+}
+
+.dash-mobile-nav-bar {
+  display: none;
+  overflow-x: auto;
+  gap: 0.4rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--border-gray);
+}
+
+/* KPI Metric Cards */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
+  gap: 0.95rem;
+}
+
+.kpi-card {
+  background: var(--pure-white);
+  border: 1px solid var(--border-gray);
+  border-radius: var(--radius-md);
+  padding: 1.1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  box-shadow: var(--shadow-xs);
+}
+
+.kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.kpi-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--slate-gray);
+}
+
+.kpi-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--sky-tint);
+  color: var(--royal-blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kpi-value {
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 700;
+  color: var(--deep-navy);
+  line-height: 1.1;
+}
+
+.kpi-meta {
+  font-size: 0.74rem;
+  color: var(--slate-gray);
+}
+
+/* Innovation Passport Digital Card */
+.passport-hero {
+  background: var(--deep-navy);
+  color: var(--pure-white);
+  border-radius: var(--radius-lg);
+  padding: clamp(1.4rem, 2.8vw, 2rem);
+  border: 1px solid var(--navy-border-strong);
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.passport-hero h2,
+.passport-hero h3 {
+  color: var(--pure-white);
+}
+
+.passport-badge-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.85rem;
+}
+
+.digital-badge-card {
+  background: var(--pure-white);
+  border: 1px solid var(--border-gray);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.badge-emblem {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-pill);
+  background: var(--soft-sky-blue);
+  color: var(--royal-blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.badge-emblem--green {
+  background: var(--muted-green-bg);
+  color: var(--muted-green);
+}
+
+.badge-emblem--navy {
+  background: var(--deep-navy);
+  color: var(--soft-sky-blue);
+}
+
+/* Leadership & Profile Cards */
+.profile-header-card {
+  background: var(--pure-white);
+  border: 1px solid var(--border-gray);
+  border-radius: var(--radius-md);
+  padding: 1.35rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+/* Approval Item Card */
+.approval-card {
+  background: var(--pure-white);
+  border: 1px solid var(--border-gray);
+  border-left: 4px solid var(--royal-blue);
+  border-radius: var(--radius-md);
+  padding: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.approval-card--pending { border-left-color: #D97706; }
+.approval-card--approved { border-left-color: var(--muted-green); }
+.approval-card--rejected { border-left-color: var(--status-danger); }
+
+/* Responsive Dashboards */
+@media (max-width: 1024px) {
+  .role-login-shell {
+    grid-template-columns: 1fr;
+  }
+  .dashboard-shell,
+  .dashboard-shell.is-collapsed {
+    grid-template-columns: 1fr;
+  }
+  .dash-sidebar {
+    display: none;
+  }
+  .dash-mobile-nav-bar {
+    display: flex;
+    -webkit-overflow-scrolling: touch;
+    padding: 0.15rem 0 0.65rem;
+  }
+  .passport-hero {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dash-main {
+    gap: 1.05rem;
+  }
+  .profile-header-card {
+    padding: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .login-gateway-wrap {
+    padding: 1.5rem 0 2.25rem;
+  }
+  .role-login-brand,
+  .role-login-form-side {
+    padding: 1.25rem;
+  }
+  .passport-hero {
+    padding: 1.15rem;
+  }
+  .approval-card {
+    padding: 0.95rem;
+  }
+  .dash-topbar {
+    align-items: flex-start;
+  }
+  .dash-topbar .flex-row {
+    width: 100%;
+  }
+}
+
+@media (max-width: 360px) {
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}

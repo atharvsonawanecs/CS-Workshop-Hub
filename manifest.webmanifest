@@ -1,0 +1,31 @@
+{
+  "name": "CS Workshop Hub — Sangamner College",
+  "short_name": "CS Workshop Hub",
+  "description": "AI-Powered Learning & Innovation Ecosystem for the Department of Computer Science, Sangamner College (Technofest 2026–27 Demo).",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#14243A",
+  "theme_color": "#14243A",
+  "icons": [
+    {
+      "src": "assets/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

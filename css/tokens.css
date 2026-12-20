@@ -1,0 +1,315 @@
+/* ==========================================================================
+   CS WORKSHOP HUB — DESIGN SYSTEM TOKENS & BASE
+   Sangamner College • Technofest 2026–27
+   Exact University Ecosystem Palette
+   ========================================================================== */
+
+:root {
+  /* Core Brand Palette (Exact Specification + Cyan Accent) */
+  --deep-navy: #14243A;
+  --royal-blue: #2855C5;
+  --soft-sky-blue: #DCEBFA;
+  --cyan-accent: #39B8D5;
+  --cyan-soft: rgba(57, 184, 213, 0.14);
+  --pure-white: #FFFFFF;
+  --cool-light-gray: #F5F7FA;
+  --charcoal: #202B3C;
+  --slate-gray: #667085;
+  --border-gray: #E5EAF1;
+  --muted-green: #25836A;
+
+  /* Derived Surface & Contrast Tokens */
+  --deep-navy-dark: #0F1C2E;
+  --deep-navy-elevated: #1B304D;
+  --royal-blue-hover: #1E44A3;
+  --royal-blue-soft: #EEF4FF;
+  --sky-tint: #F0F6FD;
+  --cool-gray-alt: #ECF0F6;
+  --muted-green-bg: rgba(37, 131, 106, 0.1);
+  --muted-green-border: rgba(37, 131, 106, 0.28);
+
+  /* Accessible Semantic Status Tokens */
+  --status-amber: #A16207;
+  --status-amber-bg: #FEF9C3;
+  --status-amber-border: #FDE047;
+  --status-danger: #B42318;
+  --status-danger-bg: #FEF3F2;
+  --status-danger-border: #FECDCA;
+  --status-info: #1D4ED8;
+  --status-info-bg: #EFF6FF;
+  --navy-border: rgba(220, 235, 250, 0.16);
+  --navy-border-strong: rgba(220, 235, 250, 0.3);
+  --navy-text-muted: #C2D0E3;
+  --navy-text-subtle: #9FB2CA;
+
+  /* Typography */
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Layout & Spacing */
+  --container-max: 1280px;
+  --gutter: clamp(1rem, 2.8vw, 2rem);
+  --section-pad: clamp(3.5rem, 6vw, 5.5rem);
+  --section-pad-sm: clamp(2.5rem, 4vw, 3.75rem);
+  --header-height: 70px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-pill: 9999px;
+
+  /* Subtle Architectural Elevation */
+  --shadow-xs: 0 1px 2px rgba(20, 36, 58, 0.04);
+  --shadow-sm: 0 2px 8px rgba(20, 36, 58, 0.045), 0 1px 3px rgba(20, 36, 58, 0.04);
+  --shadow-md: 0 10px 26px -10px rgba(20, 36, 58, 0.1), 0 2px 6px rgba(20, 36, 58, 0.04);
+  --shadow-lg: 0 18px 40px -14px rgba(20, 36, 58, 0.18);
+  --shadow-navy: 0 20px 48px -18px rgba(10, 20, 34, 0.42);
+
+  /* Motion */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-fast: 150ms var(--ease);
+  --t-base: 220ms var(--ease);
+  --t-slow: 360ms var(--ease);
+}
+
+/* Reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  background-color: var(--pure-white);
+  color: var(--charcoal);
+  line-height: 1.58;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1 0 auto;
+  min-width: 0;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+  margin: 0;
+  color: var(--charcoal);
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+}
+
+p {
+  margin: 0;
+}
+
+ul, ol {
+  margin: 0;
+  padding: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--royal-blue);
+  outline-offset: 2px;
+}
+
+.site-header :focus-visible,
+.hero :focus-visible,
+.site-footer :focus-visible,
+.dash-sidebar :focus-visible,
+.dark-surface :focus-visible {
+  outline-color: var(--soft-sky-blue);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  top: -120px;
+  left: 1rem;
+  z-index: 2000;
+  padding: 0.7rem 1.2rem;
+  background: var(--royal-blue);
+  color: var(--pure-white);
+  font-family: var(--font-display);
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  transition: top var(--t-fast);
+}
+
+.skip-link:focus {
+  top: 0.85rem;
+}
+
+.container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.text-muted {
+  color: var(--slate-gray);
+}
+
+.text-royal {
+  color: var(--royal-blue);
+}
+
+.text-green {
+  color: var(--muted-green);
+}
+
+.text-danger {
+  color: var(--status-danger);
+}
+
+.text-amber {
+  color: var(--status-amber);
+}
+
+.text-sm {
+  font-size: 0.875rem;
+}
+
+.text-xs {
+  font-size: 0.775rem;
+}
+
+.fw-600 { font-weight: 600; }
+.fw-700 { font-weight: 700; }
+
+.mt-0 { margin-top: 0; }
+.mt-1 { margin-top: 0.35rem; }
+.mt-2 { margin-top: 0.75rem; }
+.mt-3 { margin-top: 1.25rem; }
+.mt-4 { margin-top: 1.75rem; }
+.mb-1 { margin-bottom: 0.35rem; }
+.mb-2 { margin-bottom: 0.75rem; }
+.mb-3 { margin-bottom: 1.25rem; }
+.mb-4 { margin-bottom: 1.75rem; }
+
+.flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.flex-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.w-full {
+  width: 100%;
+}
+
+.hidden {
+  display: none !important;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal,
+  .anim-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* Print styles for Innovation Passport / Reports */
+@media print {
+  .announcement-strip,
+  .site-header,
+  .site-footer,
+  .back-to-top,
+  .dash-sidebar,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+  .dash-main {
+    padding: 0 !important;
+  }
+}

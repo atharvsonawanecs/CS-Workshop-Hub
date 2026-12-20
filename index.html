@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#14243A">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" type="image/svg+xml" href="assets/icons/icon.svg">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>CS Workshop Hub — AI-Powered Learning & Innovation Ecosystem | Sangamner College</title>
+  <meta name="description" content="CS Workshop Hub (Technofest 2026–27): Learn. Build. Connect. Innovate. Department of Computer Science digital ecosystem for Sangamner College, Maharashtra.">
+
+  <!-- Google Fonts: Space Grotesk (Headings), Inter (Body), JetBrains Mono (Accents) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Modular Design System Stylesheets (Relative paths for GitHub Pages) -->
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/dashboards.css">
+  <link rel="stylesheet" href="css/calendar.css">
+  <link rel="stylesheet" href="css/motion-3d.css">
+</head>
+<body>
+  <a href="#app-root" class="skip-link">Skip to main content</a>
+
+  <!-- Institutional Announcement Strip -->
+  <div class="announcement-strip" role="region" aria-label="Institutional announcement">
+    <div class="container announcement-inner">
+      <div class="announcement-left">
+        <span class="announcement-badge">Technofest 2026–27</span>
+        <span>Dept. of Computer Science • Sangamner College (Empowered Autonomous • NAAC A+ CGPA 3.58)</span>
+      </div>
+      <div class="announcement-right">
+        <span class="demo-strip-pill">DEMO PROTOTYPE • STATIC FRONTEND</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Deep Navy Navigation Header -->
+  <header id="site-header" class="site-header">
+    <div class="container navbar">
+      <a href="#home" class="brand-lockup" data-nav="home" aria-label="CS Workshop Hub Home">
+        <span data-brand-mark="36"></span>
+        <div class="brand-text">
+          <span class="brand-title">CS WORKSHOP HUB</span>
+          <span class="brand-sub">Learn. Build. Connect. Innovate.</span>
+        </div>
+      </a>
+
+      <nav class="primary-nav" aria-label="Primary Navigation">
+        <ul class="nav-links">
+          <li><a href="#home" class="nav-link" data-nav="home" data-nav-link="home">Home</a></li>
+          <li><a href="#ai-finder" class="nav-link" data-nav="ai-finder" data-nav-link="ai-finder">AI Finder</a></li>
+          <li><a href="#workshops" class="nav-link" data-nav="workshops" data-nav-link="workshops">Workshops</a></li>
+          <li><a href="#calendar" class="nav-link" data-nav="calendar" data-nav-link="calendar">Calendar</a></li>
+          <li><a href="#innovation" class="nav-link" data-nav="innovation" data-nav-link="innovation">Innovation</a></li>
+          <li><a href="#community" class="nav-link" data-nav="community" data-nav-link="community">Community</a></li>
+          <li><a href="#learning-hub" class="nav-link" data-nav="learning-hub" data-nav-link="learning-hub">Learning Hub</a></li>
+          <li><a href="#about" class="nav-link" data-nav="about" data-nav-link="about">About</a></li>
+          <li><a href="#contact" class="nav-link" data-nav="contact" data-nav-link="contact">Contact</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" class="search-trigger-btn" data-open-command aria-label="Open Global Search and Command Palette" title="Search (Cmd/Ctrl + K)">
+          <span data-icon="search" data-icon-size="15"></span>
+          <span class="search-lbl">Search</span>
+          <span class="cmd-kbd">⌘K</span>
+        </button>
+        <button type="button" class="icon-btn-navy" data-open-notifications aria-label="Open Notifications" title="Notifications">
+          <span data-icon="bell" data-icon-size="16"></span>
+          <span id="notif-badge" class="notif-dot" hidden>0</span>
+        </button>
+        <button type="button" id="header-login-btn" class="btn btn-primary btn-sm btn-desktop-only" data-nav="login">Login</button>
+        <button type="button" id="menu-toggle" class="menu-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobile-drawer">
+          <span data-icon="menu" data-icon-size="20"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobile-drawer" class="mobile-drawer" aria-hidden="true" role="dialog" aria-label="Mobile Navigation">
+    <div>
+      <div class="mobile-drawer-header">
+        <div class="brand-lockup">
+          <span data-brand-mark="32"></span>
+          <span class="brand-title">CS WORKSHOP HUB</span>
+        </div>
+        <button type="button" id="drawer-close" class="menu-toggle" style="display:inline-flex;" aria-label="Close navigation menu">
+          <span data-icon="x" data-icon-size="18"></span>
+        </button>
+      </div>
+      <ul class="mobile-nav-list">
+        <li><button type="button" class="mobile-nav-link" data-nav="home" data-nav-link="home">Home</button></li>
+        <li><button type="button" class="mobile-nav-link" data-nav="ai-finder" data-nav-link="ai-finder">AI Workshop Finder</button></li>
+        <li><button type="button" class="mobile-nav-link" data-nav="workshops" data-nav-link="workshops">Workshops & Schedule</button></li>
+        <li><button type="button" class="mobile-nav-link" data-nav="calendar" data-nav-link="calendar">Workshop Calendar</button></li>
+        <li><button type="button" class="mobile-nav-link" data-nav="reminders" data-nav-link="reminders">Reminder Center</button></li>
+        <li><button type="button" class="mobile-nav-link" data-nav="innovation" data-nav-link="innovation">Innovation Arena & Hub</button></li>
+        <li><button type="button" class="mobile-nav-link" data-nav="projects" data-nav-link="projects">Projects Showcase</button></li>
+        <li><button type="button" class="mobile-nav-link" data-nav="innovation-wall" data-nav-link="innovation-wall">Innovation Wall</button></li>
+        <li><button type="button" class="mobile-nav-link" data-nav="community" data-subtab="mentors" data-nav-link="mentors">Mentor Connect</button></li>
+        <li><button type="button" class="mobile-nav-link" data-nav="community" data-nav-link="community">Community Hub</button></li>
+        <li><button type="button" class="mobile-nav-link" data-nav="learning-hub" data-nav-link="learning-hub">Learning Hub & Live</button></li>
+        <li><button type="button" class="mobile-nav-link" data-nav="announcements" data-nav-link="announcements">Announcements</button></li>
+        <li><button type="button" class="mobile-nav-link" data-nav="about" data-nav-link="about">About & Archive</button></li>
+        <li><button type="button" class="mobile-nav-link" data-nav="contact" data-nav-link="contact">Contact</button></li>
+      </ul>
+    </div>
+    <button type="button" class="btn btn-primary w-full" data-nav="login">Open Demo Login Gateway</button>
+  </div>
+
+  <!-- Main Dynamic Application Root -->
+  <main id="app-root" tabindex="-1"></main>
+
+  <!-- Deep Navy Institutional Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="brand-lockup mb-2">
+            <span data-brand-mark="34"></span>
+            <div class="brand-text">
+              <span class="brand-title">CS WORKSHOP HUB</span>
+              <span class="brand-sub">Learn. Build. Connect. Innovate.</span>
+            </div>
+          </div>
+          <p class="text-sm" style="max-width:44ch;">
+            Department of Computer Science<br>
+            Sangamner Nagarpalika Arts, D. J. Malpani Commerce and B. N. Sarda Science College (Empowered Autonomous), Sangamner, Maharashtra, India.
+          </p>
+        </div>
+
+        <div>
+          <h3 class="footer-heading">Platform</h3>
+          <ul class="footer-links">
+            <li><button type="button" data-nav="ai-finder">AI Workshop Finder</button></li>
+            <li><button type="button" data-nav="workshops">Workshops Marketplace</button></li>
+            <li><button type="button" data-nav="calendar">Workshop Calendar</button></li>
+            <li><button type="button" data-nav="reminders">Smart Reminder Center</button></li>
+            <li><button type="button" data-nav="projects">Project Showcase</button></li>
+            <li><button type="button" data-nav="innovation-wall">Innovation Wall</button></li>
+            <li><button type="button" data-nav="innovation" data-subtab="arena">Challenge Arena</button></li>
+            <li><button type="button" data-nav="innovation" data-subtab="leaderboard">Leaderboard (Demo)</button></li>
+            <li><button type="button" data-nav="innovation" data-subtab="qr">QR Check-in Demo</button></li>
+            <li><button type="button" data-nav="learning-hub">Learning Hub & Live</button></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="footer-heading">Community & Portals</h3>
+          <ul class="footer-links">
+            <li><button type="button" data-nav="community" data-subtab="qa">Student Q&A Forum</button></li>
+            <li><button type="button" data-nav="community" data-subtab="team">AI Team Finder</button></li>
+            <li><button type="button" data-nav="community" data-subtab="problems">Campus Problem Bank</button></li>
+            <li><button type="button" data-nav="login">7 Role Demo Portals</button></li>
+            <li><button type="button" data-reset-demo-global>Reset Demo Data</button></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="footer-heading">Verified College Info</h3>
+          <ul class="footer-links">
+            <li>NAAC A+ Accredited (CGPA 3.58)</li>
+            <li>DBT STAR Status & DST FIST</li>
+            <li>Office: 02425-223181</li>
+            <li><a href="https://www.sangamnercollege.edu.in/" target="_blank" rel="noopener noreferrer">Official College Website ↗</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>CS Workshop Hub — Technofest 2026–27 Individual Competition Entry • Static HTML5 / CSS3 / Vanilla JS Prototype</span>
+        <span>Demo Mode Only • No Real Auth, Payments, Emails, or External AI APIs</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobile Bottom Quick-Nav Bar (<= 640px only) -->
+  <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Quick mobile navigation">
+    <button type="button" class="mbn-item" data-nav="home" data-nav-link="home"><span data-icon="compass" data-icon-size="18"></span><span>Home</span></button>
+    <button type="button" class="mbn-item" data-nav="workshops" data-nav-link="workshops"><span data-icon="layers" data-icon-size="18"></span><span>Workshops</span></button>
+    <button type="button" class="mbn-item" data-nav="calendar" data-nav-link="calendar"><span data-icon="calendar" data-icon-size="18"></span><span>Calendar</span></button>
+    <button type="button" class="mbn-item" data-nav="innovation" data-nav-link="innovation"><span data-icon="zap" data-icon-size="18"></span><span>Arena</span></button>
+    <button type="button" class="mbn-item" data-nav="login" data-nav-link="login"><span data-icon="user" data-icon-size="18"></span><span>Portal</span></button>
+  </nav>
+
+  <!-- Floating Workshop Comparison Dock -->
+  <div id="compare-dock" class="compare-dock" hidden role="region" aria-label="Workshop comparison bar"></div>
+
+  <!-- Back to Top Button -->
+  <button type="button" id="back-to-top" class="back-to-top" aria-label="Back to top">
+    <span data-icon="chevronUp" data-icon-size="18"></span>
+  </button>
+
+  <!-- Shared Modal Host -->
+  <div id="app-modal" class="modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="app-modal-title"></div>
+
+  <!-- Slide-over Notifications Drawer -->
+  <div id="notif-backdrop" class="drawer-backdrop"></div>
+  <aside id="notif-drawer" class="side-drawer" aria-hidden="true" role="dialog" aria-label="Local Demo Notifications">
+    <div class="side-drawer-header">
+      <div>
+        <h2 style="font-size:1.05rem;">Notification Center</h2>
+        <span class="text-xs text-muted">In-app localStorage demo only (no push/email/SMS)</span>
+      </div>
+      <button type="button" class="modal-close" data-close-notifications aria-label="Close notifications">
+        <span data-icon="x" data-icon-size="16"></span>
+      </button>
+    </div>
+    <div class="notif-toolbar">
+      <div class="segmented" role="group" aria-label="Notification filter">
+        <button type="button" class="seg-btn is-active" data-notif-filter="all">All</button>
+        <button type="button" class="seg-btn" data-notif-filter="unread">Unread</button>
+        <button type="button" class="seg-btn" data-notif-filter="read">History</button>
+      </div>
+      <div class="flex-row" style="gap:0.3rem;">
+        <button type="button" class="btn btn-outline btn-xs" id="notif-mark-read">Mark all read</button>
+        <button type="button" class="btn btn-danger-outline btn-xs" id="notif-clear-all">Clear</button>
+      </div>
+    </div>
+    <div id="notif-drawer-body" class="side-drawer-body"></div>
+  </aside>
+
+  <!-- Modular Vanilla JS Scripts (Classic defer for GitHub Pages + file:// safety) -->
+  <script src="js/icons.js" defer></script>
+  <script src="js/utils.js" defer></script>
+  <script src="js/events.js" defer></script>
+  <script src="js/data.js" defer></script>
+  <script src="js/venues.js" defer></script>
+  <script src="js/store.js" defer></script>
+  <script src="js/engine.js" defer></script>
+  <script src="js/charts.js" defer></script>
+  <script src="js/ai-engine.js" defer></script>
+  <script src="js/ui-modals.js" defer></script>
+  <script src="js/ui-calendar.js" defer></script>
+  <script src="js/ui-innovation.js" defer></script>
+  <script src="js/ui-command.js" defer></script>
+  <script src="js/experience-3d.js" defer></script>
+  <script src="js/ui-public.js" defer></script>
+  <script src="js/ui-dashboards.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
