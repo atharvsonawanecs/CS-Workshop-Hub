@@ -368,8 +368,8 @@
 }
 
 .page-hero-band h1 {
-  color: var(--pure-white);
-  font-size: clamp(1.9rem, 3.6vw, 2.85rem);
+  color: var(--dark-text);
+  font-size: clamp(1.875rem, 3vw, 2.25rem);
   font-weight: 700;
   margin-bottom: 0.65rem;
 }
@@ -409,7 +409,7 @@
 }
 
 .section-title {
-  font-size: clamp(1.65rem, 3vw, 2.35rem);
+  font-size: clamp(1.375rem, 2.2vw, 1.75rem);
   font-weight: 700;
   color: var(--charcoal);
   margin-bottom: 0.55rem;
@@ -482,11 +482,11 @@
 }
 
 .hero-headline {
-  font-size: clamp(2.25rem, 4.8vw, 3.85rem);
+  font-size: clamp(2.15rem, 4.4vw, 3.45rem);
   font-weight: 700;
-  line-height: 1.07;
+  line-height: 1.08;
   letter-spacing: -0.03em;
-  color: var(--pure-white);
+  color: var(--dark-text);
   margin-bottom: 1.15rem;
 }
 

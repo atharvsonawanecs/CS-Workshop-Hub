@@ -15,20 +15,23 @@ window.CSHub = window.CSHub || {};
   const store = window.CSHub.store;
 
   const EVENT_CATEGORIES = ['Workshop', 'Seminar', 'Guest Lecture', 'Hackathon', 'Bootcamp', 'College Event'];
-  const REMINDER_TIMINGS = ['1 day before', '12 hours before', '1 hour before', 'Custom'];
+  const REMINDER_TIMINGS = ['1 day before', '1 hour before', '15 minutes before', '12 hours before', 'Custom'];
 
   const ui = {
-    view: 'month', // month | week | upcoming | previous | reminders
+    view: 'month', // month | timeline | week | upcoming | previous | reminders
     year: 2027,
     month: 0, // 0 = Jan 2027 (where demo schedule clusters)
     weekStart: '2027-01-17', // Sunday of Jan 18 Technofest week
     selectedDate: '2027-01-18',
+    filterDomain: 'All',
     filterCat: 'All',
     filterVenue: 'all',
     filterMode: 'all',
     filterStatus: 'all',
     reminderFilter: 'all' // all | Active | Completed | Cancelled
   };
+
+  let countdownInterval = null;
 
   function isAuthorizedManager() {
     const role = store.getState().session.role;
@@ -108,6 +111,28 @@ window.CSHub = window.CSHub || {};
     return `Starts in ${Math.max(1, mins)}m`;
   }
 
+  function formatLiveCountdownParts(ev) {
+    if (!ev || ev.cancelled || ev.isPast || !ev.date) return null;
+    const target = eventStartDateObj(ev);
+    if (!target) return null;
+    const diffMs = target.getTime() - Date.now();
+    if (diffMs <= 0) return null;
+    const totalSec = Math.floor(diffMs / 1000);
+    const days = Math.floor(totalSec / 86400);
+    const hrs = Math.floor((totalSec % 86400) / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const p2 = (n) => String(n).padStart(2, '0');
+    return { days: p2(days), hours: p2(hrs), minutes: p2(mins) };
+  }
+
+  function inferEventDomain(w) {
+    if (w.domain) return w.domain;
+    const c = `${w.category || ''} ${w.title || ''}`.toLowerCase();
+    if (/math|matrix|linear algebra|calculus|statistics|geometry|numerical/.test(c)) return 'Mathematics';
+    if (/electronic|logic|arduino|iot|sensor|embedded|signal|analog/.test(c)) return 'Electronics';
+    return 'Computer Science';
+  }
+
   function getAllEvents() {
     const s = store.getState();
     const V = window.CSHub.venues;
@@ -119,10 +144,12 @@ window.CSHub = window.CSHub || {};
       const vObj = V ? V.findVenue(s.venues, w.venueId) : null;
       const isPast = w.status === 'past';
       const isCancelled = w.approvalStatus === 'Cancelled' || w.cancelled === true;
+      const dom = inferEventDomain(w);
       out.push({
         id: w.id,
         source: 'workshop',
         sourceId: w.id,
+        domain: dom,
         title: w.title,
         eventType: inferWorkshopType(w),
         category: w.category,
@@ -131,6 +158,8 @@ window.CSHub = window.CSHub || {};
         endTime: se.endTime,
         time: w.time || 'TBA',
         mode: w.mode || 'Offline',
+        platform: w.platform || (w.mode === 'Offline' ? 'On Campus' : 'Google Meet'),
+        meetingStatus: isCancelled ? 'Cancelled' : (w.meetingStatus || (isPast ? 'Completed' : 'Scheduled')),
         venueId: w.venueId || '',
         venueName: vObj ? vObj.name : (w.mode === 'Online' ? `Online (${w.platform || 'Virtual'})` : (w.location || 'Venue TBA')),
         organizer: w.organizer || 'Department of Computer Science',
@@ -238,6 +267,7 @@ window.CSHub = window.CSHub || {};
 
   function filterEvents(events) {
     return events.filter((e) => {
+      if (ui.filterDomain !== 'All' && (e.domain || 'Computer Science') !== ui.filterDomain) return false;
       if (ui.filterCat !== 'All' && e.eventType !== ui.filterCat) return false;
       if (ui.filterVenue === 'online' && e.venueId) return false;
       if (ui.filterVenue !== 'all' && ui.filterVenue !== 'online' && e.venueId !== ui.filterVenue) return false;
@@ -656,6 +686,7 @@ window.CSHub = window.CSHub || {};
         </div>
         <div style="min-width:0;">
           <div class="flex-row mb-1" style="gap:0.35rem;">
+            ${window.CSHub.visuals ? window.CSHub.visuals.domainBadgeHtml(ev.domain || 'Computer Science') : ''}
             <span class="badge badge-sky"><span class="ev-dot ${cls}"></span> ${esc(ev.eventType)}</span>
             <span class="badge ${statusBadgeClass(ev.status)}">${esc(ev.status)}</span>
             <span class="badge badge-gray">${esc(ev.mode)}</span>
@@ -708,9 +739,9 @@ window.CSHub = window.CSHub || {};
     const completedCount = s.reminders.filter((r) => r.status === 'Completed').length;
 
     return `
-      <div class="notice-banner notice-banner--amber mb-3">
+        <div class="notice-banner notice-banner--amber mb-3">
         ${icon('bell', 18)}
-        <div><strong>In-App Demo Reminders Only:</strong> Reminders persist in browser <code>localStorage</code> and trigger in-app notifications. No push notifications, email, or SMS are sent.</div>
+        <div><strong>In-App Demo Reminders Only:</strong> Choose <code>1 day before</code>, <code>1 hour before</code>, <code>15 minutes before</code>, or Custom. Reminders persist in browser <code>localStorage</code> and trigger alerts only while this site is open — no background push notifications, email, or SMS are sent when the browser is closed.</div>
       </div>
 
       <div class="flex-between mb-3">
@@ -743,7 +774,7 @@ window.CSHub = window.CSHub || {};
     return `
       <div class="countdown-card">
         <div style="min-width:0;">
-          <span class="badge badge-sky mb-1">Next Upcoming Event (Demo)</span>
+          <span class="badge badge-sky mb-1"><span class="live-pulse-dot" style="width:6px;height:6px;margin-right:4px;" aria-hidden="true"></span>Next Upcoming Event (Demo)</span>
           <h3 style="font-size:1.15rem;">${esc(next.title)}</h3>
           <p class="text-xs mt-1" style="color:var(--navy-text-muted);">${esc(next.date)} • ${esc(next.time)} • ${esc(next.venueName)}</p>
         </div>
@@ -840,6 +871,47 @@ window.CSHub = window.CSHub || {};
             : '<p class="text-xs text-muted">No matching events on this date. Select a highlighted date or switch to Upcoming Events.</p>'}
         </div>
       `;
+    } else if (ui.view === 'timeline') {
+      const list = filtered.filter((e) => !e.isPast && !e.cancelled);
+      bodyHtml = `
+        <div class="flex-between mb-3">
+          <div>
+            <h2 style="font-size:1.2rem;">Interdisciplinary Event Timeline (${list.length})</h2>
+            <p class="text-xs text-muted">Upcoming Computer Science, Mathematics, and Electronics milestones connected chronologically.</p>
+          </div>
+          ${renderLegendBar()}
+        </div>
+        ${list.length ? `
+          <div class="cal-timeline-track">
+            ${list.map((e) => {
+              const dp = dateParts(e.date);
+              const dom = e.domain || 'Computer Science';
+              const dotTone = dom === 'Mathematics' ? 'math' : (dom === 'Electronics' ? 'elec' : (dom === 'Interdisciplinary' ? 'inter' : 'cs'));
+              return `
+                <article class="cal-tl-item cal-tl-item--${dotTone}">
+                  <div class="cal-tl-date mono"><strong>${esc(dp.day)} ${esc(dp.month)}</strong><span>${esc(dp.year)}</span></div>
+                  <div class="cal-tl-card">
+                    <div class="flex-between mb-1" style="gap:0.4rem;">
+                      <div class="flex-row" style="gap:0.35rem;">
+                        ${window.CSHub.visuals ? window.CSHub.visuals.domainBadgeHtml(dom) : ''}
+                        <span class="badge badge-sky">${esc(e.eventType)}</span>
+                        <span class="badge ${statusBadgeClass(e.status)}">${esc(e.status)}</span>
+                      </div>
+                      <span class="text-xs mono text-muted">${esc(e.startTime)}${e.endTime ? ` – ${esc(e.endTime)}` : ''}</span>
+                    </div>
+                    <h3 style="font-size:1rem;margin-bottom:0.25rem;">${esc(e.title)}</h3>
+                    <p class="text-xs text-muted mb-2">${icon('mapPin', 12)} ${esc(e.venueName)} • ${esc(e.mode)} • ${esc(e.organizer)}</p>
+                    <div class="flex-row">
+                      <button type="button" class="btn btn-primary btn-xs" data-cal-open-ev="${esc(e.id)}">View Details</button>
+                      <button type="button" class="btn btn-outline btn-xs" data-cal-remind="${esc(e.id)}">${icon('bell', 12)} Remind Me</button>
+                    </div>
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        ` : `<div class="empty-state"><h3>No upcoming milestones match your filters</h3><p class="text-sm">Try resetting domain or category filters above.</p></div>`}
+      `;
     } else if (ui.view === 'week') {
       const start = parseIsoDate(ui.weekStart) || new Date(2027, 0, 17);
       const end = new Date(start);
@@ -909,6 +981,13 @@ window.CSHub = window.CSHub || {};
     }
 
     const activeRemCount = s.reminders.filter((r) => r.status === 'Active').length;
+    const upcomingAll = allEvents.filter((e) => !e.isPast && !e.cancelled);
+    const nextFutureEv = upcomingAll.find((e) => formatLiveCountdownParts(e) !== null) || null;
+    const nextCd = nextFutureEv ? formatLiveCountdownParts(nextFutureEv) : null;
+    const csCount = upcomingAll.filter((e) => (e.domain || 'Computer Science') === 'Computer Science').length;
+    const mathCount = upcomingAll.filter((e) => e.domain === 'Mathematics').length;
+    const elecCount = upcomingAll.filter((e) => e.domain === 'Electronics').length;
+    const interCount = upcomingAll.filter((e) => e.domain === 'Interdisciplinary').length;
 
     return `
       <section class="page-hero-band">
@@ -916,7 +995,7 @@ window.CSHub = window.CSHub || {};
           <div>
             <span class="badge badge-sky mb-2">${icon('calendar', 12)} Workshop Calendar & Smart Reminders</span>
             <h1>Academic Event Calendar</h1>
-            <p class="section-lead">Explore workshops, seminars, guest lectures, hackathons, bootcamps, and college events across official campus venues. All schedules are demo data until officially confirmed.</p>
+            <p class="section-lead">Explore Computer Science, Mathematics, and Electronics workshops, seminars, guest lectures, and hackathons across official campus venues. All schedules are demo data until officially confirmed.</p>
           </div>
           <div class="flex-row">
             <button type="button" class="btn btn-secondary btn-sm" id="wcal-hero-rem">${icon('bell', 15)} Reminders (${activeRemCount})</button>
@@ -930,6 +1009,35 @@ window.CSHub = window.CSHub || {};
 
       <section class="section-light">
         <div class="container">
+          <!-- Premium Calendar Summary & Live Countdown -->
+          <div class="cal-summary-grid mb-3">
+            <div class="cal-summary-stat">
+              <span class="text-xs mono text-muted">UPCOMING EVENTS</span>
+              <strong class="cal-stat-num">${upcomingAll.length}</strong>
+              <span class="text-xs text-muted">CS ${csCount} • Math ${mathCount} • Elec ${elecCount} • Mix ${interCount}</span>
+            </div>
+            <div class="cal-summary-stat">
+              <span class="text-xs mono text-muted">VIEWING MONTH</span>
+              <strong class="cal-stat-num">${esc(new Date(ui.year, ui.month, 1).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }))}</strong>
+              <span class="text-xs text-muted">${filtered.filter((e) => e.date && e.date.startsWith(`${ui.year}-${String(ui.month + 1).padStart(2, '0')}`)).length} event(s) in month</span>
+            </div>
+            ${nextFutureEv && nextCd ? `
+              <div class="cal-countdown-banner" id="cal-live-countdown" data-target-iso="${esc(eventStartDateObj(nextFutureEv).toISOString())}">
+                <div style="min-width:0;">
+                  <span class="mono text-xs" style="color:var(--cyan-accent);font-weight:700;">NEXT ${esc((nextFutureEv.domain || 'CS').toUpperCase())} ${esc(nextFutureEv.eventType.toUpperCase())}</span>
+                  <div class="fw-700 text-sm" style="color:#F8FAFC;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(nextFutureEv.title)}</div>
+                </div>
+                <div class="cal-cd-digits mono" id="cal-cd-digits">${nextCd.days} Days : ${nextCd.hours} Hours : ${nextCd.minutes} Minutes</div>
+              </div>
+            ` : `
+              <div class="cal-summary-stat">
+                <span class="text-xs mono text-muted">NEXT EVENT</span>
+                <strong class="cal-stat-num">Dates TBA</strong>
+                <span class="text-xs text-muted">Countdown activates once future dates exist</span>
+              </div>
+            `}
+          </div>
+
           ${allConflicts.length ? `
             <div class="notice-banner notice-banner--danger mb-3" role="alert">
               ${icon('alertTriangle', 18)}
@@ -941,14 +1049,18 @@ window.CSHub = window.CSHub || {};
           ` : ''}
 
           <div class="tabs-bar" role="tablist">
-            <button type="button" class="tab-btn ${ui.view === 'month' ? 'is-active' : ''}" data-wcal-view="month">${icon('calendar', 15)} Monthly</button>
+            <button type="button" class="tab-btn ${ui.view === 'month' ? 'is-active' : ''}" data-wcal-view="month">${icon('calendar', 15)} Month View</button>
+            <button type="button" class="tab-btn ${ui.view === 'timeline' ? 'is-active' : ''}" data-wcal-view="timeline">${icon('gitBranch', 15)} Timeline View</button>
             <button type="button" class="tab-btn ${ui.view === 'week' ? 'is-active' : ''}" data-wcal-view="week">${icon('columns', 15)} Weekly</button>
             <button type="button" class="tab-btn ${ui.view === 'upcoming' ? 'is-active' : ''}" data-wcal-view="upcoming">${icon('clock', 15)} Upcoming List</button>
-            <button type="button" class="tab-btn ${ui.view === 'previous' ? 'is-active' : ''}" data-wcal-view="previous">${icon('rotateCcw', 15)} Previous Events</button>
-            <button type="button" class="tab-btn ${ui.view === 'reminders' ? 'is-active' : ''}" data-wcal-view="reminders">${icon('bell', 15)} Reminder Center (${activeRemCount})</button>
+            <button type="button" class="tab-btn ${ui.view === 'previous' ? 'is-active' : ''}" data-wcal-view="previous">${icon('rotateCcw', 15)} Previous</button>
+            <button type="button" class="tab-btn ${ui.view === 'reminders' ? 'is-active' : ''}" data-wcal-view="reminders">${icon('bell', 15)} Reminders (${activeRemCount})</button>
           </div>
 
           ${ui.view !== 'reminders' ? `
+            <div class="pill-group mb-2" role="group" aria-label="Filter calendar by academic domain">
+              ${['All', 'Computer Science', 'Mathematics', 'Electronics', 'Interdisciplinary'].map((dom) => `<button type="button" class="pill-btn ${ui.filterDomain === dom ? 'is-active' : ''}" data-wcal-domain="${esc(dom)}">${esc(dom === 'All' ? 'All Domains' : dom)}</button>`).join('')}
+            </div>
             <div class="filter-panel">
               <div class="form-grid-3" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));">
                 <select id="wcal-f-cat" class="form-control" aria-label="Filter by event category">
@@ -984,8 +1096,27 @@ window.CSHub = window.CSHub || {};
      Event Bindings (both page-level & delegated dashboard controls)
      ------------------------------------------------------------------------ */
   function bind(root, rerender) {
+    if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
+    const cdBanner = root.querySelector('#cal-live-countdown');
+    const cdDigits = root.querySelector('#cal-cd-digits');
+    if (cdBanner && cdDigits) {
+      const targetIso = cdBanner.dataset.targetIso;
+      const tick = () => {
+        if (!document.body.contains(cdDigits)) { clearInterval(countdownInterval); countdownInterval = null; return; }
+        const diff = new Date(targetIso).getTime() - Date.now();
+        if (!Number.isFinite(diff) || diff <= 0) { cdDigits.textContent = 'Starting / Live'; return; }
+        const sec = Math.floor(diff / 1000);
+        const p2 = (n) => String(n).padStart(2, '0');
+        cdDigits.textContent = `${p2(Math.floor(sec / 86400))} Days : ${p2(Math.floor((sec % 86400) / 3600))} Hours : ${p2(Math.floor((sec % 3600) / 60))} Minutes`;
+      };
+      countdownInterval = window.setInterval(tick, 30000);
+    }
+
     root.querySelectorAll('[data-wcal-view]').forEach((b) => {
       b.addEventListener('click', () => { ui.view = b.dataset.wcalView; rerender(); });
+    });
+    root.querySelectorAll('[data-wcal-domain]').forEach((b) => {
+      b.addEventListener('click', () => { ui.filterDomain = b.dataset.wcalDomain; rerender(); });
     });
     const heroRem = root.querySelector('#wcal-hero-rem');
     if (heroRem) heroRem.addEventListener('click', () => { ui.view = 'reminders'; rerender(); });
@@ -1027,7 +1158,7 @@ window.CSHub = window.CSHub || {};
       if (el) el.addEventListener('change', (e) => { ui[key] = e.target.value; rerender(); });
     });
     const rst = root.querySelector('#wcal-reset-filters');
-    if (rst) rst.addEventListener('click', () => { ui.filterCat = 'All'; ui.filterVenue = 'all'; ui.filterMode = 'all'; ui.filterStatus = 'all'; rerender(); });
+    if (rst) rst.addEventListener('click', () => { ui.filterDomain = 'All'; ui.filterCat = 'All'; ui.filterVenue = 'all'; ui.filterMode = 'all'; ui.filterStatus = 'all'; rerender(); });
 
     // Reminders toolbar
     root.querySelectorAll('[data-rem-filter]').forEach((b) => {

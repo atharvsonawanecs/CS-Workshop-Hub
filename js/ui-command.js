@@ -49,14 +49,14 @@ window.CSHub = window.CSHub || {};
     const canSeeAllWs = ['principal', 'hod', 'faculty', 'admin'].includes(s.session.role);
     const searchableWorkshops = canSeeAllWs ? s.workshops : (window.CSHub.engine ? window.CSHub.engine.getPublishedWorkshops(true) : s.workshops.filter((w) => w.approvalStatus === 'Published'));
     searchableWorkshops.forEach((w) => {
-      if (match(w.title, w.category, w.location, w.mode, (w.skills || []).join(' '))) {
-        res.push({ id: 'ws-' + w.id, group: 'Workshops', icon: 'layers', title: w.title, sub: `${w.category} • ${w.mode} • ${w.location}`, run: () => window.CSHub.modals.openWorkshopDetail(w.id) });
+      if (match(w.title, w.domain || '', w.category, w.location, w.mode, (w.skills || []).join(' '))) {
+        res.push({ id: 'ws-' + w.id, group: 'Workshops', icon: 'layers', title: w.title, sub: `${w.domain || 'CS'} • ${w.category} • ${w.mode}`, run: () => window.CSHub.modals.openWorkshopDetail(w.id) });
       }
     });
 
     s.projects.forEach((p) => {
-      if (match(p.title, p.category, p.shortDesc, (p.stack || []).join(' '))) {
-        res.push({ id: 'pr-' + p.id, group: 'Projects', icon: 'rocket', title: p.title, sub: `${p.category} • ${p.status}`, run: () => window.CSHub.modals.openProjectDetail(p.id) });
+      if (match(p.title, p.domain || '', p.category, p.shortDesc, (p.stack || []).join(' '))) {
+        res.push({ id: 'pr-' + p.id, group: 'Projects & Ideas', icon: 'rocket', title: p.title, sub: `${p.domain || 'CS'} • ${p.isSampleIdea ? 'Sample Idea' : p.status}`, run: () => window.CSHub.modals.openProjectDetail(p.id) });
       }
     });
 
@@ -85,8 +85,8 @@ window.CSHub = window.CSHub || {};
     });
 
     s.learningResources.forEach((r) => {
-      if (match(r.title, r.type, r.category, r.desc)) {
-        res.push({ id: 'lr-' + r.id, group: 'Learning Resources', icon: 'bookOpen', title: r.title, sub: `${r.type} • ${r.category}`, run: () => window.CSHub.modals.openResourceModal(r.id) });
+      if (match(r.title, r.domain || '', r.type, r.category, r.desc)) {
+        res.push({ id: 'lr-' + r.id, group: 'Learning Resources', icon: 'bookOpen', title: r.title, sub: `${r.domain || 'CS'} • ${r.type} • ${r.category}`, run: () => window.CSHub.modals.openResourceModal(r.id) });
       }
     });
 

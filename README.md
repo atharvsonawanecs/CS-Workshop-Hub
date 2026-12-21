@@ -9,7 +9,17 @@
 
 ## 1. Project Objective
 
-CS Workshop Hub upgrades a single-page workshop catalog into a unified **Computer Science Department Digital Ecosystem** connecting institutional leadership, faculty, students (FY BCS to MCA), guest speakers, industry experts, and alumni on one accessible, static web platform.
+CS Workshop Hub is a unified **frontend-only Interdisciplinary Academic Innovation Platform** supporting **Computer Science**, **Mathematics**, and **Electronics** equally — connecting institutional leadership, faculty, students (FY BCS to MCA), guest speakers, industry experts, and alumni on one accessible, static **GitHub Pages** website (`cs-workshop-hub-v11`).
+
+## Documentation Index
+- [FEATURES.md](FEATURES.md) — Complete module-by-module feature inventory
+- [PROJECT-ARCHITECTURE.md](PROJECT-ARCHITECTURE.md) — Script load order, stylesheets & PWA structure
+- [DATA-STRUCTURE.md](DATA-STRUCTURE.md) — Centralized `localStorage` state schema
+- [USER-ROLES-AND-DEMO-PERMISSIONS.md](USER-ROLES-AND-DEMO-PERMISSIONS.md) — 7 demo roles & simulated permissions matrix
+- [DEPLOYMENT-GUIDE.md](DEPLOYMENT-GUIDE.md) — Local preview & GitHub Pages setup
+- [FRONTEND-LIMITATIONS.md](FRONTEND-LIMITATIONS.md) — Honest frontend-only prototype disclosures
+- [TEST-REPORT.md](TEST-REPORT.md) — Automated verification output & manual QA checklist
+- [COMPETITION-VIVA-GUIDE.md](COMPETITION-VIVA-GUIDE.md) — Strict judge rubric evaluation, 3-minute demo flow & viva Q&A
 
 Ecosystem Journey:  
 `DISCOVER → LEARN → PARTICIPATE → COLLABORATE → BUILD → SHOWCASE → CONNECT → GROW`
@@ -87,7 +97,8 @@ Located in `js/ai-engine.js`, the recommendation engine runs 100% client-side:
 - **HTML5** — Semantic landmarks, ARIA dialogs/tabs, accessible forms
 - **CSS3** — Modular design system (`tokens.css`, `layout.css`, `components.css`, `dashboards.css`) using CSS Custom Properties, Grid, Flexbox, print stylesheet, and `prefers-reduced-motion`
 - **Vanilla JavaScript** — Zero-framework IIFE modules under `window.CSHub` with `localStorage` persistence and XSS-safe HTML escaping (`esc()`)
-- **Pure Inline SVG Icons & Charts** — Lucide-compatible 24×24 icon module (`js/icons.js`) and accessible SVG bar/donut/horizontal charts (`js/charts.js`) with zero runtime CDN failures
+- **Pure Inline SVG Icons, Topic Artwork & Charts** — Lucide-compatible 24×24 icons (`js/icons.js`), 21 distinct CS/Math/Electronics SVG topic illustrations & interactive concept labs (`js/visuals.js`), and accessible SVG bar/donut/progress-ring charts (`js/charts.js`) with zero runtime CDN failures
+- **PWA Ready** — `manifest.webmanifest` + subpath-scoped `sw.js` (`cs-workshop-hub-v12`)
 - **Google Fonts** — `Space Grotesk` (headings), `Inter` (body), `JetBrains Mono` (labels/metrics)
 - **Local JSON Data** — `data/demo-ecosystem.json` mirrored in `js/data.js` so the app works equally well via GitHub Pages **and** local `file://` preview
 

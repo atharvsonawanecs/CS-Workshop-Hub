@@ -26,7 +26,8 @@ window.CSHub = window.CSHub || {};
     qrWorkshopId: 'ws-ai-prompt',
     tlCat: 'All',
     tlDate: 'all', // all | upcoming | past
-    mentorGroup: 'All'
+    mentorGroup: 'All',
+    mentorQuery: ''
   };
 
   /* ------------------------------------------------------------------------
@@ -81,14 +82,22 @@ window.CSHub = window.CSHub || {};
      ------------------------------------------------------------------------ */
   function renderArena() {
     const s = store.getState();
-    const cats = ['All', 'AI/ML', 'Web Development', 'Cybersecurity', 'IoT', 'Data Science', 'Social Innovation'];
+    const cats = ['All', 'AI/ML', 'Web Development', 'Cybersecurity', 'IoT', 'Data Science', 'Mathematics', 'Electronics', 'Social Innovation'];
     const list = (s.challenges || []).filter((c) => ui.challengeCat === 'All' || c.category === ui.challengeCat);
     const subs = s.challengeSubmissions || [];
 
     return `
-      <div class="notice-banner mb-3">
-        ${icon('zap', 18)}
-        <div><strong>Innovation Challenge Arena (Demo Mode):</strong> Problem statements, judging scores, and submissions are frontend demonstration entries saved locally in your browser.</div>
+      <div class="db-sync-card mb-3" aria-label="Challenge algorithm node workflow">
+        <svg width="200" height="36" viewBox="0 0 200 36" style="flex-shrink:0;" role="img" aria-label="Problem to Judge node flow">
+          <line x1="20" y1="18" x2="180" y2="18" stroke="#C2D0E3" stroke-width="2"/>
+          <line class="db-sync-pulse" x1="20" y1="18" x2="180" y2="18"/>
+          <circle cx="20" cy="18" r="7" fill="#14243A"/><circle cx="74" cy="18" r="7" fill="#2855C5"/>
+          <circle cx="128" cy="18" r="7" fill="#39B8D5"/><circle cx="180" cy="18" r="7" fill="#25836A"/>
+        </svg>
+        <div style="min-width:0;flex:1 1 200px;">
+          <div class="mono text-xs fw-700 text-royal">CHALLENGE NODE FLOW (DEMO)</div>
+          <div class="text-xs text-muted">Problem → Algorithm → Prototype → Demo Judge. Saved locally in your browser.</div>
+        </div>
       </div>
 
       <div class="flex-between mb-3">
@@ -211,7 +220,7 @@ window.CSHub = window.CSHub || {};
       bodyHtml: `
         <form id="ch-ed-form" class="form-grid">
           <div class="form-group form-full"><label class="form-label" for="ce-title">Challenge Title *</label><input id="ce-title" class="form-control" value="${esc(existing ? existing.title : '')}" required></div>
-          <div class="form-group"><label class="form-label" for="ce-cat">Category</label><select id="ce-cat" class="form-control">${['AI/ML', 'Web Development', 'Cybersecurity', 'IoT', 'Data Science', 'Social Innovation'].map((c) => `<option ${existing && existing.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+          <div class="form-group"><label class="form-label" for="ce-cat">Category</label><select id="ce-cat" class="form-control">${['AI/ML', 'Web Development', 'Cybersecurity', 'IoT', 'Data Science', 'Mathematics', 'Electronics', 'Social Innovation'].map((c) => `<option ${existing && existing.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
           <div class="form-group"><label class="form-label" for="ce-status">Status</label><select id="ce-status" class="form-control">${['Open (Demo)', 'Upcoming (Demo)', 'Judging (Demo)', 'Completed (Demo)'].map((st) => `<option ${existing && existing.status === st ? 'selected' : ''}>${st}</option>`).join('')}</select></div>
           <div class="form-group"><label class="form-label" for="ce-mode">Participation Mode</label><input id="ce-mode" class="form-control" value="${esc(existing ? existing.mode : 'Team (2–4) or Individual')}"></div>
           <div class="form-group"><label class="form-label" for="ce-dead">Deadline</label><input id="ce-dead" class="form-control" value="${esc(existing ? existing.deadline : 'TBA (Demo Cycle)')}"></div>
@@ -385,9 +394,10 @@ window.CSHub = window.CSHub || {};
           <div class="mono text-xs fw-700 text-royal mb-2">${esc(code)}</div>
           <h3 style="font-size:1.08rem;">${esc(ws.title)}</h3>
           <p class="text-xs text-muted mt-1 mb-3">${esc(ws.date || 'TBA')} • ${esc(ws.time)} • ${esc(vObj ? vObj.name : ws.location)}</p>
-          <button type="button" class="btn ${checkedIn ? 'btn-success' : 'btn-primary'} w-full btn-sm" id="btn-sim-checkin">
-            ${icon(checkedIn ? 'checkCircle' : 'shieldCheck', 15)} ${checkedIn ? 'Checked In (Demo) — Undo?' : 'Simulate QR Check-in (Demo)'}
+          <button type="button" class="btn ${checkedIn ? 'btn-soft' : 'btn-primary'} w-full btn-sm mb-2" id="btn-sim-checkin">
+            ${icon(checkedIn ? 'checkCircle' : 'shieldCheck', 15)} ${checkedIn ? 'Checked In (Duplicate Prevented)' : 'Simulate QR Check-in (Demo)'}
           </button>
+          ${checkedIn ? `<button type="button" class="btn btn-danger-outline w-full btn-xs" id="btn-sim-undo-checkin">Undo Demo Check-in</button>` : ''}
         </div>
 
         <div style="display:flex;flex-direction:column;gap:1rem;">
@@ -548,17 +558,35 @@ window.CSHub = window.CSHub || {};
      ------------------------------------------------------------------------ */
   function renderMentorConnect() {
     const s = store.getState();
-    const list = (s.officeHourSlots || []).filter((m) => ui.mentorGroup === 'All' || m.group === ui.mentorGroup);
+    const mq = (ui.mentorQuery || '').trim().toLowerCase();
+    const list = (s.officeHourSlots || []).filter((m) => (ui.mentorGroup === 'All' || m.group === ui.mentorGroup) && (!mq || `${m.mentorName} ${m.group} ${m.expertise}`.toLowerCase().includes(mq)));
     const reqs = s.mentorshipRequests || [];
+    const canDecide = ['principal', 'hod', 'faculty', 'alumni', 'admin'].includes(s.session.role);
 
     return `
-      <div class="notice-banner mb-3">
-        ${icon('userCheck', 18)}
-        <div><strong>Mentor Connect & Expert Office Hours:</strong> Displays verified supplied faculty names with zero invented biographies, contact details, or photos. Alumni and Industry entries are placeholder demo slots.</div>
+      <div class="db-sync-card mb-3" aria-label="Student to Mentor connection diagram">
+        <svg width="160" height="40" viewBox="0 0 160 40" style="flex-shrink:0;" role="img" aria-label="Student connected to mentor">
+          <circle cx="24" cy="20" r="11" fill="#DCEBFA" stroke="#14243A" stroke-width="1.6"/>
+          <text x="24" y="23" text-anchor="middle" fill="#14243A" font-family="JetBrains Mono,monospace" font-size="8" font-weight="700">ST</text>
+          <line x1="36" y1="20" x2="124" y2="20" stroke="#C2D0E3" stroke-width="2"/>
+          <line class="db-sync-pulse" x1="36" y1="20" x2="124" y2="20"/>
+          <circle cx="136" cy="20" r="11" fill="#14243A" stroke="#39B8D5" stroke-width="1.6"/>
+          <text x="136" y="23" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono,monospace" font-size="8" font-weight="700">MN</text>
+        </svg>
+        <div style="min-width:0;flex:1 1 200px;">
+          <div class="mono text-xs fw-700 text-royal">MENTOR CONNECT PIPELINE (LOCAL DEMO)</div>
+          <div class="text-xs text-muted">Displays verified supplied faculty names with zero invented biographies, contact details, or photos. Alumni and Industry entries are placeholder demo slots.</div>
+        </div>
       </div>
 
-      <div class="pill-group mb-3">
-        ${['All', 'Faculty', 'Alumni', 'Industry'].map((g) => `<button type="button" class="pill-btn ${ui.mentorGroup === g ? 'is-active' : ''}" data-mg-filter="${g}">${g}</button>`).join('')}
+      <div class="flex-between mb-3" style="gap:0.75rem;flex-wrap:wrap;">
+        <div class="pill-group">
+          ${['All', 'Faculty', 'Alumni', 'Industry'].map((g) => `<button type="button" class="pill-btn ${ui.mentorGroup === g ? 'is-active' : ''}" data-mg-filter="${g}">${g}</button>`).join('')}
+        </div>
+        <div class="search-box" style="max-width:260px;">
+          <span class="search-icon">${icon('search', 15)}</span>
+          <input id="mentor-search-inp" class="search-input" type="search" value="${esc(ui.mentorQuery || '')}" placeholder="Filter by expertise or name...">
+        </div>
       </div>
 
       <div class="grid-3 mb-4 stagger-grid">
@@ -584,10 +612,25 @@ window.CSHub = window.CSHub || {};
       </div>
 
       <div class="card">
-        <h3 style="font-size:1rem;margin-bottom:0.65rem;">My Mentorship & Office Hour Requests (${reqs.length} Demo)</h3>
+        <div class="flex-between mb-2">
+          <h3 style="font-size:1rem;">My Mentorship & Office Hour Requests (${reqs.length} Demo)</h3>
+          <span class="badge badge-demo">${canDecide ? 'Accept / Decline Enabled (Demo)' : 'Switch to Faculty/Alumni to Accept/Decline'}</span>
+        </div>
         ${reqs.length ? `
           <div style="display:flex;flex-direction:column;gap:0.5rem;">
-            ${reqs.map((r) => `<div class="card card-flat" style="padding:0.7rem 0.85rem;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;"><div><strong class="text-xs">${esc(r.to)}</strong><div class="text-xs text-muted">${esc(r.topic)} • ${esc(r.date)}</div></div><span class="badge ${statusBadgeClass(r.status)}">${esc(r.status)}</span></div>`).join('')}
+            ${reqs.map((r) => `
+              <div class="card card-flat" style="padding:0.7rem 0.85rem;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
+                <div><strong class="text-xs">${esc(r.to)}</strong><div class="text-xs text-muted">${esc(r.topic)} • ${esc(r.date)}</div></div>
+                <div class="flex-row" style="gap:0.35rem;">
+                  <span class="badge ${statusBadgeClass(r.status)}">${esc(r.status)}</span>
+                  ${r.status === 'Pending' && canDecide ? `
+                    <button type="button" class="btn btn-success btn-xs" data-mr-status="${esc(r.id)}|Accepted">Accept</button>
+                    <button type="button" class="btn btn-danger-outline btn-xs" data-mr-status="${esc(r.id)}|Declined">Decline</button>
+                  ` : ''}
+                  ${r.status === 'Pending' ? `<button type="button" class="btn btn-outline btn-xs" data-mr-status="${esc(r.id)}|Cancelled">Cancel</button>` : ''}
+                </div>
+              </div>
+            `).join('')}
           </div>
         ` : '<p class="text-xs text-muted">No session requests yet.</p>'}
       </div>
@@ -689,29 +732,44 @@ window.CSHub = window.CSHub || {};
         const s = store.getState();
         const ws = s.workshops.find((w) => w.id === ui.qrWorkshopId) || s.workshops[0];
         if (!ws) return;
-        const added = store.toggleInArray('qrCheckins', ws.id);
-        s.attendanceDemo = s.attendanceDemo || {};
-        s.attendanceDemo[ws.id] = Math.max(0, Number(s.attendanceDemo[ws.id] || ws.enrolledDemo || 20) + (added ? 1 : -1));
-        if (added) {
-          const V = window.CSHub.venues;
-          const vObj = V ? V.findVenue(s.venues, ws.venueId) : null;
-          s.studentAttendanceHistory.unshift({
-            workshopId: ws.id, title: ws.title, date: ws.date || 'TBA',
-            venue: vObj ? vObj.name : ws.location, code: `CSHUB-DEMO-${ws.id.replace(/^ws-/, '').toUpperCase()}`, status: 'Checked In (Demo)'
-          });
-          store.addNotification('Demo QR Check-in Recorded', `Simulated attendance logged for "${ws.title}".`, 'registration');
-          if (window.CSHub.engine) {
-            window.CSHub.engine.logActivity({ category: 'Workshop', title: `QR Check-in (Demo): ${ws.title}`, desc: 'Simulated attendance recorded (+80 demo pts).', route: 'innovation', subtab: 'qr' });
-            window.CSHub.engine.checkAchievementsAndScore(`QR check-in: ${ws.title}`);
-          }
-          if (window.CSHub.events) window.CSHub.events.emit('attendance:checked-in', { workshopId: ws.id });
-          toast('Simulated QR check-in recorded locally (+80 demo pts)!', 'success');
-        } else {
-          s.studentAttendanceHistory = s.studentAttendanceHistory.filter((h) => h.workshopId !== ws.id);
-          if (window.CSHub.engine) window.CSHub.engine.checkAchievementsAndScore(`Undid QR check-in: ${ws.title}`);
-          toast('Demo check-in undone.', 'info');
+        s.qrCheckins = s.qrCheckins || [];
+        if (s.qrCheckins.includes(ws.id)) {
+          toast(`Already checked in for "${ws.title}" (duplicate prevented).`, 'warning');
+          return;
         }
+        s.qrCheckins.push(ws.id);
+        s.attendanceDemo = s.attendanceDemo || {};
+        s.attendanceDemo[ws.id] = Number(s.attendanceDemo[ws.id] || ws.enrolledDemo || 20) + 1;
+        const V = window.CSHub.venues;
+        const vObj = V ? V.findVenue(s.venues, ws.venueId) : null;
+        s.studentAttendanceHistory.unshift({
+          workshopId: ws.id, title: ws.title, date: ws.date || 'TBA',
+          venue: vObj ? vObj.name : ws.location, code: `CSHUB-DEMO-${ws.id.replace(/^ws-/, '').toUpperCase()}`, status: 'Checked In (Demo)'
+        });
+        store.addNotification('Demo QR Check-in Recorded', `Simulated attendance logged for "${ws.title}".`, 'registration');
+        if (window.CSHub.engine) {
+          window.CSHub.engine.logActivity({ category: 'Workshop', title: `QR Check-in (Demo): ${ws.title}`, desc: 'Simulated attendance recorded (+80 demo pts).', route: 'innovation', subtab: 'qr' });
+          window.CSHub.engine.checkAchievementsAndScore(`QR check-in: ${ws.title}`);
+        }
+        if (window.CSHub.events) window.CSHub.events.emit('attendance:checked-in', { workshopId: ws.id });
+        toast('Simulated QR check-in recorded locally (+80 demo pts)!', 'success');
         store.save();
+        rerender();
+      });
+    }
+    const undoBtn = root.querySelector('#btn-sim-undo-checkin');
+    if (undoBtn) {
+      undoBtn.addEventListener('click', () => {
+        const s = store.getState();
+        const ws = s.workshops.find((w) => w.id === ui.qrWorkshopId) || s.workshops[0];
+        if (!ws) return;
+        s.qrCheckins = (s.qrCheckins || []).filter((id) => id !== ws.id);
+        s.attendanceDemo = s.attendanceDemo || {};
+        s.attendanceDemo[ws.id] = Math.max(0, Number(s.attendanceDemo[ws.id] || 1) - 1);
+        s.studentAttendanceHistory = s.studentAttendanceHistory.filter((h) => h.workshopId !== ws.id);
+        if (window.CSHub.engine) window.CSHub.engine.checkAchievementsAndScore(`Undid QR check-in: ${ws.title}`);
+        store.save();
+        toast('Demo check-in undone.', 'info');
         rerender();
       });
     }
@@ -719,7 +777,26 @@ window.CSHub = window.CSHub || {};
 
   function handleCommunityMentorBind(root, rerender) {
     root.querySelectorAll('[data-mg-filter]').forEach((b) => b.addEventListener('click', () => { ui.mentorGroup = b.dataset.mgFilter; rerender(); }));
+    const mSearch = root.querySelector('#mentor-search-inp');
+    if (mSearch) mSearch.addEventListener('input', (e) => { ui.mentorQuery = e.target.value; rerender(true, '#mentor-search-inp'); });
     root.querySelectorAll('[data-book-office-hour]').forEach((b) => b.addEventListener('click', () => openOfficeHourModal(b.dataset.bookOfficeHour)));
+    root.querySelectorAll('[data-mr-status]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const [id, nextStatus] = b.dataset.mrStatus.split('|');
+        const req = (store.getState().mentorshipRequests || []).find((r) => r.id === id);
+        if (!req) return;
+        req.status = nextStatus;
+        store.save();
+        store.addNotification(`Mentorship ${nextStatus} (Demo)`, `Request to ${req.to} marked "${nextStatus}".`, 'info');
+        if (window.CSHub.engine) {
+          window.CSHub.engine.logActivity({ category: 'Mentorship', title: `Mentorship ${nextStatus}: ${req.to}`, desc: req.topic, route: 'community', subtab: 'mentors' });
+          window.CSHub.engine.checkAchievementsAndScore(`Mentorship ${nextStatus}: ${req.to}`);
+        }
+        if (window.CSHub.events) window.CSHub.events.emit('mentor:updated', { id, status: nextStatus });
+        toast(`Mentorship request marked ${nextStatus} (demo).`, nextStatus === 'Accepted' ? 'success' : 'info');
+        rerender();
+      });
+    });
   }
 
   window.CSHub.innovation = {

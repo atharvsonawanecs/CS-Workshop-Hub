@@ -8,10 +8,10 @@
 .ev-cat-workshop { --ev-color: #2855C5; --ev-bg: #EEF4FF; --ev-border: #C7DAFA; }
 .ev-cat-seminar { --ev-color: #14243A; --ev-bg: #E8EDF4; --ev-border: #C5D0DF; }
 .ev-cat-guest { --ev-color: #25836A; --ev-bg: #E6F4EF; --ev-border: #B5DFD2; }
-.ev-cat-hackathon { --ev-color: #A16207; --ev-bg: #FEF9C3; --ev-border: #FDE047; }
-.ev-cat-bootcamp { --ev-color: #1D4ED8; --ev-bg: #DBEAFE; --ev-border: #BFDBFE; }
-.ev-cat-college { --ev-color: #475467; --ev-bg: #F1F5F9; --ev-border: #CBD5E1; }
-.ev-cat-cancelled { --ev-color: #B42318; --ev-bg: #FEF3F2; --ev-border: #FECDCA; }
+.ev-cat-hackathon { --ev-color: #9E6814; --ev-bg: rgba(217, 154, 50, 0.14); --ev-border: rgba(217, 154, 50, 0.42); }
+.ev-cat-bootcamp { --ev-color: #3867E8; --ev-bg: rgba(56, 103, 232, 0.1); --ev-border: rgba(56, 103, 232, 0.3); }
+.ev-cat-college { --ev-color: #667085; --ev-bg: #F5F7FA; --ev-border: #E5EAF1; }
+.ev-cat-cancelled { --ev-color: #B93A36; --ev-bg: rgba(217, 83, 79, 0.11); --ev-border: rgba(217, 83, 79, 0.36); }
 
 .ev-dot {
   display: inline-block;
@@ -470,5 +470,151 @@
   }
   .wcal-date-day {
     font-size: 1.15rem;
+  }
+}
+
+/* Interdisciplinary Calendar Summary, Countdown & Timeline View */
+.cal-summary-grid {
+  display: grid;
+  grid-template-columns: minmax(170px, 0.85fr) minmax(170px, 0.85fr) minmax(260px, 1.5fr);
+  gap: 0.85rem;
+  align-items: stretch;
+}
+
+.cal-summary-stat {
+  background: var(--pure-white);
+  border: 1px solid var(--border-gray);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1.05rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.18rem;
+}
+
+.cal-stat-num {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--deep-navy);
+  line-height: 1.1;
+}
+
+.cal-countdown-banner {
+  background: var(--deep-navy);
+  border: 1px solid var(--dark-border);
+  border-left: 4px solid var(--cyan-accent);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.cal-cd-digits {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--dark-text);
+  background: var(--dark-surface);
+  border: 1px solid var(--dark-border);
+  padding: 0.35rem 0.65rem;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+.cal-timeline-track {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  padding-left: 1.35rem;
+  border-left: 2px solid var(--border-gray);
+}
+
+.cal-tl-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+}
+
+.cal-tl-item::before {
+  content: "";
+  position: absolute;
+  left: -1.78rem;
+  top: 0.85rem;
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  background: var(--royal-blue);
+  border: 2px solid var(--pure-white);
+  box-shadow: 0 0 0 2px var(--soft-sky-blue);
+}
+
+.cal-tl-item--math::before { background: var(--cyan-accent); }
+.cal-tl-item--elec::before { background: var(--muted-green); }
+.cal-tl-item--inter::before { background: var(--deep-navy); }
+
+.cal-tl-date {
+  background: var(--pure-white);
+  border: 1px solid var(--border-gray);
+  border-radius: var(--radius-sm);
+  padding: 0.48rem 0.55rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.78rem;
+  color: var(--deep-navy);
+}
+
+.cal-tl-date span {
+  font-size: 0.66rem;
+  color: var(--slate-gray);
+}
+
+.cal-tl-card {
+  background: var(--pure-white);
+  border: 1px solid var(--border-gray);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1.05rem;
+  min-width: 0;
+  transition: box-shadow var(--t-fast), border-color var(--t-fast);
+}
+
+.cal-tl-card:hover {
+  box-shadow: var(--shadow-sm);
+  border-color: var(--royal-blue);
+}
+
+@media (max-width: 900px) {
+  .cal-summary-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .cal-countdown-banner {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 560px) {
+  .cal-summary-grid {
+    grid-template-columns: 1fr;
+  }
+  .cal-tl-item {
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+  }
+  .cal-tl-date {
+    flex-direction: row;
+    gap: 0.45rem;
+    justify-content: flex-start;
+    width: fit-content;
+    padding: 0.25rem 0.6rem;
+  }
+  .cal-cd-digits {
+    white-space: normal;
+    font-size: 0.75rem;
   }
 }

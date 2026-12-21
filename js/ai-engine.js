@@ -26,7 +26,18 @@ window.CSHub = window.CSHub || {};
     { kw: ['seminar', 'quantum', 'green computing'], cat: 'Technical Seminars' },
     { kw: ['hackathon', 'sprint', 'competition'], cat: 'Hackathons' },
     { kw: ['bootcamp'], cat: 'Bootcamps' },
-    { kw: ['certificate', 'certification', 'full-stack'], cat: 'Certification Programs' }
+    { kw: ['certificate', 'certification', 'full-stack'], cat: 'Certification Programs' },
+    { kw: ['matrix', 'linear algebra', 'eigen', 'vector'], cat: 'Linear Algebra' },
+    { kw: ['modelling', 'modeling', 'differential', 'ode', 'calculus'], cat: 'Mathematical Modelling' },
+    { kw: ['statistics', 'probability', 'distribution', 'hypothesis'], cat: 'Applied Statistics' },
+    { kw: ['geometry', 'convex', 'coordinate'], cat: 'Computational Geometry' },
+    { kw: ['numerical', 'newton', 'root', 'integration'], cat: 'Numerical Methods' },
+    { kw: ['digital logic', 'logic gate', 'boolean', 'k-map', 'flip-flop'], cat: 'Digital Electronics' },
+    { kw: ['analog', 'circuit', 'op-amp', 'rc filter'], cat: 'Analog Electronics' },
+    { kw: ['arduino', 'microcontroller', 'gpio'], cat: 'Arduino & IoT' },
+    { kw: ['embedded', 'firmware', 'uart', 'spi', 'i2c', 'rtos'], cat: 'Embedded Systems' },
+    { kw: ['signal', 'waveform', 'oscilloscope', 'pwm', 'fft'], cat: 'Signal Processing' },
+    { kw: ['interdisciplinary', 'math + ai', 'iot + python'], cat: 'Interdisciplinary' }
   ];
 
   const COURSES_MAP = [
@@ -126,7 +137,11 @@ window.CSHub = window.CSHub || {};
       .map((s) => s.trim())
       .filter(Boolean);
 
-    const activePool = workshops.filter((w) => w.status === 'upcoming' && w.approvalStatus === 'Published' && !w.cancelled);
+    const activePool = workshops.filter((w) => {
+      if (w.status !== 'upcoming' || w.approvalStatus !== 'Published' || w.cancelled) return false;
+      if (prefs.domain && prefs.domain !== 'All' && (w.domain || 'Computer Science') !== prefs.domain) return false;
+      return true;
+    });
 
     const scored = activePool.map((ws) => {
       let score = 28; // baseline eligibility
@@ -250,6 +265,7 @@ window.CSHub = window.CSHub || {};
       }
 
       const clamped = Math.max(8, Math.min(99, Math.round(score)));
+      const skillGaps = (ws.skills || []).filter((sk) => !userSkills.some((u) => sk.toLowerCase().includes(u) || u.includes(sk.toLowerCase())));
       // Suggest a logical next workshop
       const nextWs = activePool.find(
         (other) =>
@@ -268,7 +284,8 @@ window.CSHub = window.CSHub || {};
         score: clamped,
         reasons: reasons.slice(0, 4),
         skillsDeveloped: ws.skills || [],
-        careerRelevance: (ws.careerGoals || []).slice(0, 3).join(' • ') || 'Broad CS foundation',
+        skillGaps: skillGaps.slice(0, 3),
+        careerRelevance: (ws.careerGoals || []).slice(0, 3).join(' • ') || 'Broad interdisciplinary foundation',
         nextWorkshop: nextWs ? { id: nextWs.id, title: nextWs.title, category: nextWs.category } : null
       };
     });
@@ -365,9 +382,156 @@ window.CSHub = window.CSHub || {};
       .sort((a, b) => b.score - a.score);
   }
 
+  /* ------------------------------------------------------------------------
+     3. INTERDISCIPLINARY INNOVATOR MATCH ENGINE (Deterministic Rules)
+     Zero random numbers • Zero external AI APIs • Explainable rule weights
+     ------------------------------------------------------------------------ */
+  const TRACK_RULES = [
+    // Computer Science
+    { domain: 'Computer Science', track: 'AI/ML Innovation', keywords: ['ai', 'ml', 'machine learning', 'python', 'neural', 'prompt', 'vision'], goals: ['AI/ML Engineer', 'Researcher'], cats: ['AI', 'Machine Learning'], projectHint: 'Computer Vision for Scientific Applications' },
+    { domain: 'Computer Science', track: 'Full Stack Development', keywords: ['web', 'html', 'css', 'javascript', 'java', 'rest', 'api', 'frontend', 'backend'], goals: ['Web Developer', 'Software Developer'], cats: ['Web Development', 'Java', 'Certification Programs'], projectHint: 'LabPulse — Smart Lab Slot & Equipment Tracker' },
+    { domain: 'Computer Science', track: 'Cybersecurity', keywords: ['cyber', 'security', 'owasp', 'xss', 'encryption', 'network', 'linux'], goals: ['Cyber Security Analyst'], cats: ['Cyber Security'], projectHint: 'ExamGuard — Browser Hygiene & Integrity Checklist' },
+    { domain: 'Computer Science', track: 'Data Science', keywords: ['data', 'pandas', 'sql', 'analytics', 'visualization', 'csv', 'cloud'], goals: ['Data Scientist', 'Cloud Engineer'], cats: ['Data Science', 'Cloud Computing'], projectHint: 'SkillBridge — Curriculum-to-Career Gap Explorer' },
+    // Mathematics
+    { domain: 'Mathematics', track: 'Applied Mathematics', keywords: ['matrix', 'matrices', 'linear algebra', 'vector', 'eigen', 'discrete', 'graph'], goals: ['Researcher', 'Higher Studies'], cats: ['Linear Algebra'], projectHint: 'Interactive Matrix Transformation Visualizer' },
+    { domain: 'Mathematics', track: 'Mathematical Modelling', keywords: ['calculus', 'differential', 'modelling', 'modeling', 'ode', 'equation', 'numerical'], goals: ['Researcher', 'Higher Studies', 'Data Scientist'], cats: ['Mathematical Modelling', 'Numerical Methods'], projectHint: 'Mathematical Pattern Recognition' },
+    { domain: 'Mathematics', track: 'Data Analytics', keywords: ['statistics', 'probability', 'distribution', 'analytics', 'variance', 'regression'], goals: ['Data Scientist', 'AI/ML Engineer'], cats: ['Applied Statistics', 'Data Science'], projectHint: 'Sensor-Based Data Analytics' },
+    { domain: 'Mathematics', track: 'Computational Geometry', keywords: ['geometry', 'coordinate', 'convex', '3d', 'projection', 'numerical'], goals: ['Researcher', 'Software Developer'], cats: ['Computational Geometry', 'Numerical Methods'], projectHint: 'Interactive Matrix Transformation Visualizer' },
+    // Electronics
+    { domain: 'Electronics', track: 'Digital Circuit Design', keywords: ['digital', 'logic', 'gate', 'boolean', 'and', 'or', 'xor', 'flip-flop', 'k-map'], goals: ['Software Developer', 'Researcher'], cats: ['Digital Electronics'], projectHint: 'Digital Logic Gate Simulator' },
+    { domain: 'Electronics', track: 'Arduino and IoT', keywords: ['arduino', 'iot', 'sensor', 'esp', 'mqtt', 'weather', 'smart'], goals: ['Software Developer', 'Cloud Engineer'], cats: ['Arduino & IoT', 'IoT'], projectHint: 'Smart IoT Weather Monitoring' },
+    { domain: 'Electronics', track: 'Embedded Systems', keywords: ['embedded', 'microcontroller', 'firmware', 'uart', 'spi', 'i2c', 'c programming', 'arm'], goals: ['Software Developer', 'Researcher'], cats: ['Embedded Systems'], projectHint: 'Microcontroller-Based Smart Campus System' },
+    { domain: 'Electronics', track: 'Signal Processing', keywords: ['signal', 'oscilloscope', 'waveform', 'analog', 'filter', 'pwm', 'fft', 'circuit'], goals: ['Researcher', 'Higher Studies'], cats: ['Signal Processing', 'Analog Electronics'], projectHint: 'Real-Time Signal Visualization Dashboard' },
+    // Interdisciplinary
+    { domain: 'Interdisciplinary', track: 'AI + Mathematics', keywords: ['ai', 'ml', 'math', 'matrix', 'linear algebra', 'calculus', 'probability', 'gradient', 'prediction'], goals: ['AI/ML Engineer', 'Data Scientist', 'Researcher'], cats: ['Interdisciplinary', 'AI', 'Linear Algebra'], projectHint: 'AI-Based Mathematical Graph Analyzer' },
+    { domain: 'Interdisciplinary', track: 'IoT + Programming', keywords: ['iot', 'arduino', 'python', 'javascript', 'web', 'sensor', 'smart', 'mqtt'], goals: ['Software Developer', 'Web Developer', 'Cloud Engineer'], cats: ['Arduino & IoT', 'IoT', 'Interdisciplinary'], projectHint: 'Microcontroller-Based Smart Campus System' },
+    { domain: 'Interdisciplinary', track: 'Data Science + Statistics', keywords: ['data', 'statistics', 'probability', 'python', 'analytics', 'pandas', 'sensor'], goals: ['Data Scientist', 'Researcher'], cats: ['Applied Statistics', 'Data Science', 'Interdisciplinary'], projectHint: 'Sensor-Based Data Analytics' },
+    { domain: 'Interdisciplinary', track: 'Electronics + Embedded Programming', keywords: ['electronics', 'embedded', 'microcontroller', 'circuit', 'c', 'arduino', 'signal'], goals: ['Software Developer', 'Researcher'], cats: ['Embedded Systems', 'Digital Electronics'], projectHint: 'Smart Energy Monitoring' },
+    { domain: 'Interdisciplinary', track: 'Mathematical Modelling + Machine Learning', keywords: ['modelling', 'calculus', 'differential', 'ml', 'machine learning', 'python', 'prediction'], goals: ['AI/ML Engineer', 'Researcher', 'Data Scientist'], cats: ['Mathematical Modelling', 'Machine Learning', 'Interdisciplinary'], projectHint: 'Mathematical Pattern Recognition' }
+  ];
+
+  function tokenizeList(raw) {
+    return String(raw || '')
+      .toLowerCase()
+      .split(/[,;/+]+/)
+      .map((t) => t.trim())
+      .filter((t) => t.length > 0);
+  }
+
+  function runInnovatorMatch(workshops, projects, input = {}) {
+    const domain = input.domain || 'Interdisciplinary';
+    const skillsList = Array.isArray(input.skills) ? input.skills.map((s) => String(s).trim()).filter(Boolean) : tokenizeList(input.skills);
+    const interestsRaw = String(input.interests || '').trim();
+    const interestTokens = tokenizeList(interestsRaw).concat(interestsRaw.toLowerCase().split(/\s+/).filter((w) => w.length > 2));
+    const difficulty = input.difficulty || 'Any';
+    const goal = input.goal || '';
+    const prefCat = input.category || '';
+
+    if (skillsList.length === 0 && interestTokens.length === 0 && !prefCat && !goal) {
+      return { ok: false, error: 'Select at least one skill chip, interest, learning goal, or category before running the engine.' };
+    }
+
+    const activeWs = (workshops || []).filter((w) => w.approvalStatus === 'Published' && w.status === 'upcoming' && !w.cancelled);
+    const skillsLower = skillsList.map((s) => s.toLowerCase());
+    const allTerms = [...new Set([...skillsLower, ...interestTokens])];
+
+    // Step A: Score each domain/track rule deterministically
+    const rankedTracks = TRACK_RULES.map((rule) => {
+      let score = 38;
+      const fired = [];
+      if (domain === rule.domain) {
+        score += 22;
+        fired.push(`Domain match (${rule.domain}: +22)`);
+      } else if (domain === 'Interdisciplinary' && rule.domain === 'Interdisciplinary') {
+        score += 24;
+        fired.push('Interdisciplinary blend (+24)');
+      } else if (domain === 'Interdisciplinary') {
+        score += 8;
+      } else {
+        score -= 8;
+      }
+
+      const kwHits = [];
+      rule.keywords.forEach((kw) => {
+        if (allTerms.some((t) => t === kw || t.includes(kw) || kw.includes(t))) kwHits.push(kw);
+      });
+      const uniqueHits = [...new Set(kwHits)];
+      if (uniqueHits.length) {
+        const bonus = Math.min(28, uniqueHits.length * 7);
+        score += bonus;
+        fired.push(`Skill/interest overlap (${uniqueHits.slice(0, 3).join(', ')}: +${bonus})`);
+      }
+
+      if (goal && rule.goals.includes(goal)) {
+        score += 8;
+        fired.push(`Goal fit (${goal}: +8)`);
+      }
+      if (prefCat && rule.cats.includes(prefCat)) {
+        score += 10;
+        fired.push(`Preferred category (${prefCat}: +10)`);
+      }
+
+      return { rule, score: Math.max(30, Math.min(98, Math.round(score))), uniqueHits, fired };
+    }).sort((a, b) => b.score - a.score || a.rule.track.localeCompare(b.rule.track));
+
+    const bestTrack = rankedTracks[0];
+
+    // Step B: Score published workshops deterministically against inputs + winning track
+    const scoredWs = activeWs.map((w) => {
+      let wScore = 25;
+      const blob = `${w.title} ${w.category} ${w.domain || ''} ${w.shortDesc} ${(w.skills || []).join(' ')}`.toLowerCase();
+      if (w.domain === bestTrack.rule.domain || (domain !== 'Interdisciplinary' && w.domain === domain)) wScore += 24;
+      if (bestTrack.rule.cats.includes(w.category)) wScore += 18;
+      if (prefCat && w.category === prefCat) wScore += 22;
+      if (difficulty !== 'Any' && w.level === difficulty) wScore += 14;
+      else if (difficulty !== 'Any' && w.level !== difficulty) wScore -= 5;
+      allTerms.forEach((t) => { if (blob.includes(t)) wScore += 6; });
+      if (goal && (w.careerGoals || []).includes(goal)) wScore += 10;
+      return { ws: w, wScore };
+    }).sort((a, b) => b.wScore - a.wScore || String(a.ws.title).localeCompare(String(b.ws.title)));
+
+    const topWs = scoredWs[0] ? scoredWs[0].ws : null;
+
+    // Step C: Match related project idea (prefer exact projectHint, fallback by domain)
+    const projList = projects || [];
+    const matchedProj =
+      projList.find((p) => p.title === bestTrack.rule.projectHint) ||
+      projList.find((p) => p.domain === bestTrack.rule.domain && p.isSampleIdea) ||
+      projList.find((p) => p.domain === bestTrack.rule.domain) ||
+      projList[0] || null;
+
+    const compat = Math.min(98, Math.max(46, Math.round(bestTrack.score * 0.85 + (topWs ? Math.min(14, Math.max(0, scoredWs[0].wScore - 40) / 4) : 0))));
+    const INTER_DOMAIN_LABELS = {
+      'AI + Mathematics': 'Mathematics + Computer Science',
+      'IoT + Programming': 'Electronics + Computer Science',
+      'Data Science + Statistics': 'Data Science + Mathematics',
+      'Electronics + Embedded Programming': 'Electronics + Systems CS',
+      'Mathematical Modelling + Machine Learning': 'Mathematics + AI/ML'
+    };
+    const displayDomain = bestTrack.rule.domain === 'Interdisciplinary'
+      ? (INTER_DOMAIN_LABELS[bestTrack.rule.track] || 'CS + Math + Electronics')
+      : bestTrack.rule.domain;
+
+    return {
+      ok: true,
+      recommendedDomain: displayDomain,
+      targetFilterDomain: bestTrack.rule.domain,
+      recommendedTrack: bestTrack.rule.track,
+      compatibilityPct: compat,
+      suggestedWorkshop: topWs ? { id: topWs.id, title: topWs.title, category: topWs.category, domain: topWs.domain || 'Computer Science', mode: topWs.mode, level: topWs.level } : null,
+      relatedProjectIdea: matchedProj ? { id: matchedProj.id, title: matchedProj.title, isSampleIdea: Boolean(matchedProj.isSampleIdea) } : null,
+      explanation: bestTrack.fired.length ? bestTrack.fired.join(' • ') : `Baseline alignment for ${bestTrack.rule.domain}.`,
+      matchedSkills: bestTrack.uniqueHits.slice(0, 5),
+      scannedCount: activeWs.length,
+      rulesCount: TRACK_RULES.length
+    };
+  }
+
   window.CSHub.aiEngine = {
     parseNaturalQuery,
     recommendWorkshops,
-    findTeammates
+    findTeammates,
+    runInnovatorMatch,
+    TRACK_RULES
   };
 })();

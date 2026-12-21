@@ -5,23 +5,30 @@
    ========================================================================== */
 
 :root {
-  /* Core Brand Palette (Exact Specification + Cyan Accent) */
+  /* Official Design System Palette */
   --deep-navy: #14243A;
   --royal-blue: #2855C5;
-  --soft-sky-blue: #DCEBFA;
+  --electric-blue: #3867E8;
   --cyan-accent: #39B8D5;
   --cyan-soft: rgba(57, 184, 213, 0.14);
   --pure-white: #FFFFFF;
   --cool-light-gray: #F5F7FA;
+  --soft-sky-blue: #DCEBFA;
+  --dark-surface: #101D30;
   --charcoal: #202B3C;
   --slate-gray: #667085;
+  --dark-text: #F8FAFC;
+  --muted-dark-text: #B8C5D6;
   --border-gray: #E5EAF1;
+  --dark-border: #2A3B52;
   --muted-green: #25836A;
+  --status-warning: #D99A32;
+  --status-error: #D9534F;
 
   /* Derived Surface & Contrast Tokens */
-  --deep-navy-dark: #0F1C2E;
+  --deep-navy-dark: #101D30;
   --deep-navy-elevated: #1B304D;
-  --royal-blue-hover: #1E44A3;
+  --royal-blue-hover: #3867E8;
   --royal-blue-soft: #EEF4FF;
   --sky-tint: #F0F6FD;
   --cool-gray-alt: #ECF0F6;
@@ -29,18 +36,18 @@
   --muted-green-border: rgba(37, 131, 106, 0.28);
 
   /* Accessible Semantic Status Tokens */
-  --status-amber: #A16207;
-  --status-amber-bg: #FEF9C3;
-  --status-amber-border: #FDE047;
-  --status-danger: #B42318;
-  --status-danger-bg: #FEF3F2;
-  --status-danger-border: #FECDCA;
-  --status-info: #1D4ED8;
-  --status-info-bg: #EFF6FF;
-  --navy-border: rgba(220, 235, 250, 0.16);
-  --navy-border-strong: rgba(220, 235, 250, 0.3);
-  --navy-text-muted: #C2D0E3;
-  --navy-text-subtle: #9FB2CA;
+  --status-amber: #9E6814;
+  --status-amber-bg: rgba(217, 154, 50, 0.14);
+  --status-amber-border: rgba(217, 154, 50, 0.42);
+  --status-danger: #B93A36;
+  --status-danger-bg: rgba(217, 83, 79, 0.11);
+  --status-danger-border: rgba(217, 83, 79, 0.36);
+  --status-info: #2855C5;
+  --status-info-bg: rgba(40, 85, 197, 0.08);
+  --navy-border: #2A3B52;
+  --navy-border-strong: rgba(220, 235, 250, 0.28);
+  --navy-text-muted: #B8C5D6;
+  --navy-text-subtle: #B8C5D6;
 
   /* Typography */
   --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
@@ -91,7 +98,7 @@ html {
 body {
   margin: 0;
   font-family: var(--font-body);
-  background-color: var(--pure-white);
+  background-color: var(--cool-light-gray);
   color: var(--charcoal);
   line-height: 1.58;
   -webkit-font-smoothing: antialiased;

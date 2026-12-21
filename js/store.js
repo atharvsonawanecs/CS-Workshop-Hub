@@ -28,6 +28,7 @@ window.CSHub = window.CSHub || {};
       savedWorkshops: ['ws-ai-prompt'],
       savedProjects: ['proj-agri-leaf'],
       savedResources: ['res-1'],
+      recentlyViewedResources: [],
       savedDiscussions: [],
       savedOpportunities: [],
       compareList: [],
@@ -62,6 +63,7 @@ window.CSHub = window.CSHub || {};
       activityLog: [],
       lastUnlockedBadges: ['bdg-exp', 'bdg-reg', 'bdg-qr'],
       scoreHistory: [],
+      matchHistory: [],
       subscribedTopics: ['AI', 'Python', 'Web Development'],
       notifPrefs: {
         workshop: true,
@@ -117,11 +119,30 @@ window.CSHub = window.CSHub || {};
 
   let state = null;
 
+  function normalizeWorkshopsAndCollections(target) {
+    if (Array.isArray(target.workshops)) {
+      target.workshops.forEach((w) => {
+        if (!w.domain) {
+          if (['ws-data-science', 'ws-seminar-quantum'].includes(w.id)) w.domain = 'Interdisciplinary';
+          else if (w.id === 'ws-iot-smart-campus') w.domain = 'Electronics';
+          else w.domain = 'Computer Science';
+        }
+        if (!w.meetingStatus) {
+          w.meetingStatus = w.cancelled ? 'Cancelled' : (w.status === 'past' ? 'Completed' : 'Scheduled');
+        }
+        if (typeof w.meetingInstructions !== 'string') w.meetingInstructions = '';
+        if (typeof w.meetingAccessNote !== 'string') w.meetingAccessNote = '';
+        if (!w.platform) w.platform = w.mode === 'Offline' ? 'On Campus' : 'Google Meet';
+      });
+    }
+  }
+
   function load() {
     const defaults = createInitialState();
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) {
+        normalizeWorkshopsAndCollections(defaults);
         state = defaults;
         return state;
       }
@@ -141,6 +162,69 @@ window.CSHub = window.CSHub || {};
       if (Array.isArray(state.workshops) && window.CSHub.venues) {
         state.workshops.forEach((w) => window.CSHub.venues.migrateWorkshopVenueId(w));
       }
+      // Additive interdisciplinary upgrade backfill (never overwrites user-edited records)
+      const D = window.CSHub.DATA;
+      if (Array.isArray(state.workshops) && D && Array.isArray(D.workshops)) {
+        state.workshops.forEach((w) => {
+          if (!w.domain) {
+            if (['ws-data-science', 'ws-seminar-quantum'].includes(w.id)) w.domain = 'Interdisciplinary';
+            else if (w.id === 'ws-iot-smart-campus') w.domain = 'Electronics';
+            else w.domain = 'Computer Science';
+          }
+          if (!w.meetingStatus) {
+            w.meetingStatus = w.cancelled ? 'Cancelled' : (w.status === 'past' ? 'Completed' : 'Scheduled');
+          }
+          if (typeof w.meetingInstructions !== 'string') w.meetingInstructions = '';
+          if (typeof w.meetingAccessNote !== 'string') w.meetingAccessNote = '';
+          if (!w.platform) w.platform = w.mode === 'Offline' ? 'On Campus' : 'Google Meet';
+        });
+        D.workshops.forEach((dw) => {
+          if (!state.workshops.some((w) => w.id === dw.id)) {
+            state.workshops.push(clone(dw));
+          }
+        });
+      }
+      if (Array.isArray(state.learningResources) && D && Array.isArray(D.learningResources)) {
+        const resVisualMap = {
+          'res-1': { domain: 'Computer Science', visualKey: 'ai-ml' },
+          'res-2': { domain: 'Computer Science', visualKey: 'web-dev' },
+          'res-3': { domain: 'Computer Science', visualKey: 'ai-ml' },
+          'res-4': { domain: 'Computer Science', visualKey: 'cybersecurity' },
+          'res-5': { domain: 'Computer Science', visualKey: 'cloud' }
+        };
+        state.learningResources.forEach((r) => {
+          if (resVisualMap[r.id]) {
+            if (!r.domain) r.domain = resVisualMap[r.id].domain;
+            if (!r.visualKey) r.visualKey = resVisualMap[r.id].visualKey;
+          } else if (!r.domain) {
+            r.domain = 'Computer Science';
+          }
+        });
+        D.learningResources.forEach((dr) => {
+          if (!state.learningResources.some((r) => r.id === dr.id)) {
+            state.learningResources.push(clone(dr));
+          }
+        });
+      }
+      if (Array.isArray(state.projects) && D && Array.isArray(D.projects)) {
+        state.projects.forEach((p) => {
+          if (!p.domain) {
+            if (p.id === 'proj-water-iot') p.domain = 'Electronics';
+            else if (p.id === 'proj-placement-ds') p.domain = 'Interdisciplinary';
+            else p.domain = 'Computer Science';
+          }
+        });
+        D.projects.forEach((dp) => {
+          if (!state.projects.some((p) => p.id === dp.id)) {
+            state.projects.push(clone(dp));
+          }
+        });
+      }
+      if (Array.isArray(state.categories) && D && D.constants && Array.isArray(D.constants.workshopCategories)) {
+        D.constants.workshopCategories.forEach((c) => {
+          if (!state.categories.includes(c)) state.categories.push(c);
+        });
+      }
       // Backfill Calendar Events, Reminders & Attendance for older localStorage snapshots
       if (!Array.isArray(state.calendarEvents)) {
         state.calendarEvents = clone(window.CSHub.DATA.calendarEvents || []);
@@ -152,6 +236,12 @@ window.CSHub = window.CSHub || {};
         state.attendanceDemo = clone(defaults.attendanceDemo);
       }
       if (!Array.isArray(state.challenges)) state.challenges = clone(window.CSHub.DATA.challenges || []);
+      else if (D && Array.isArray(D.challenges)) {
+        D.challenges.forEach((dc) => {
+          if (!state.challenges.some((c) => c.id === dc.id)) state.challenges.push(clone(dc));
+        });
+      }
+      if (!Array.isArray(state.recentlyViewedResources)) state.recentlyViewedResources = [];
       if (!Array.isArray(state.challengeSubmissions)) state.challengeSubmissions = [];
       if (!Array.isArray(state.leaderboard)) state.leaderboard = clone(window.CSHub.DATA.leaderboard || []);
       if (!Array.isArray(state.officeHourSlots)) state.officeHourSlots = clone(window.CSHub.DATA.officeHourSlots || []);
@@ -160,6 +250,7 @@ window.CSHub = window.CSHub || {};
       if (!Array.isArray(state.activityLog)) state.activityLog = [];
       if (!Array.isArray(state.lastUnlockedBadges)) state.lastUnlockedBadges = ['bdg-exp'];
       if (!Array.isArray(state.scoreHistory)) state.scoreHistory = [];
+      if (!Array.isArray(state.matchHistory)) state.matchHistory = [];
       if (!Array.isArray(state.subscribedTopics)) state.subscribedTopics = ['AI', 'Python', 'Web Development'];
       if (!state.notifPrefs || typeof state.notifPrefs !== 'object') state.notifPrefs = clone(defaults.notifPrefs);
       if (!state.facultyWorkloadDemo || typeof state.facultyWorkloadDemo !== 'object') state.facultyWorkloadDemo = clone(defaults.facultyWorkloadDemo);

@@ -434,7 +434,7 @@
   gap: 0.7rem;
 }
 
-.approval-card--pending { border-left-color: #D97706; }
+.approval-card--pending { border-left-color: var(--status-warning); }
 .approval-card--approved { border-left-color: var(--muted-green); }
 .approval-card--rejected { border-left-color: var(--status-danger); }
 

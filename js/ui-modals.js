@@ -41,6 +41,10 @@ window.CSHub = window.CSHub || {};
     const isCompared = s.compareList.includes(ws.id);
     const related = s.workshops.filter((w) => w.id !== ws.id && w.status === 'upcoming' && (w.category === ws.category || (w.careerGoals || []).some((g) => (ws.careerGoals || []).includes(g)))).slice(0, 3);
     const meetUrl = safeUrl(ws.meetingUrl);
+    const isOnlineOrHybrid = ws.mode === 'Online' || ws.mode === 'Hybrid';
+    const meetStatus = ws.cancelled ? 'Cancelled' : (ws.meetingStatus || (ws.status === 'past' ? 'Completed' : 'Scheduled'));
+    const canViewMeetingSecret = isRegistered || ['principal', 'hod', 'faculty', 'admin'].includes(s.session.role);
+    const canJoinNow = Boolean(meetUrl) && canViewMeetingSecret && meetStatus !== 'Completed' && meetStatus !== 'Cancelled';
     const V = window.CSHub.venues;
     const venueObj = V ? V.findVenue(s.venues, ws.venueId) : null;
     const conflicts = V ? V.findConflicts({ venueId: ws.venueId, date: ws.date, time: ws.time, excludeWorkshopId: ws.id }, s.workshops) : [];
@@ -109,9 +113,43 @@ window.CSHub = window.CSHub || {};
               ${(ws.inclusions || []).map((inc) => `<li>${esc(inc)}</li>`).join('')}
             </ul>
             <p class="text-xs text-muted mt-2"><strong>Refund policy (demo):</strong> ${esc(ws.refundPolicy)}</p>
-            ${meetUrl ? `<a href="${esc(meetUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-soft btn-xs mt-2">${icon('video', 14)} Open Configured Meeting Link</a>` : ''}
           </div>
         </div>
+
+        ${isOnlineOrHybrid ? `
+          <div class="card mb-3" style="padding:1rem;border-left:4px solid var(--cyan-accent);">
+            <div class="flex-between mb-2">
+              <h3 style="font-size:0.94rem;">${icon('video', 15)} Online Meeting Access (${esc(ws.mode)})</h3>
+              <div class="flex-row">
+                <span class="badge ${statusBadgeClass(meetStatus === 'Live' ? 'Live Now' : meetStatus)}">${esc(meetStatus)}</span>
+                <span class="badge badge-sky">${esc(ws.platform || 'Online Platform')}</span>
+                ${canEditVenue ? `<button type="button" class="btn btn-outline btn-xs" id="ws-modal-manage-meet">${icon('edit', 12)} Manage Meeting</button>` : ''}
+              </div>
+            </div>
+            ${ws.mode === 'Hybrid' ? `<p class="text-xs text-muted mb-2"><strong>Physical Venue:</strong> ${esc(venueObj ? venueObj.name : ws.location)} &nbsp;•&nbsp; <strong>Online Platform:</strong> ${esc(ws.platform || 'Google Meet')}</p>` : ''}
+            ${canViewMeetingSecret ? (
+              meetStatus === 'Cancelled'
+                ? '<div class="notice-banner notice-banner--danger" style="padding:0.65rem 0.85rem;"><div>This online meeting has been <strong>Cancelled</strong>.</div></div>'
+                : meetStatus === 'Completed'
+                  ? '<div class="notice-banner" style="padding:0.65rem 0.85rem;"><div>This meeting has ended (<strong>Completed</strong>).</div></div>'
+                  : meetUrl
+                    ? `
+                      <div class="flex-row mb-2">
+                        <a href="${esc(meetUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-xs">${icon('externalLink', 13)} Join Meeting (${esc(ws.platform || 'Link')})</a>
+                        <span class="badge badge-demo">Registered / Authorized Access</span>
+                      </div>
+                      ${ws.meetingInstructions ? `<p class="text-xs text-muted"><strong>Instructions:</strong> ${esc(ws.meetingInstructions)}</p>` : ''}
+                      ${ws.meetingAccessNote ? `<p class="text-xs mt-1"><strong>Private Access Note / Passcode (Demo):</strong> <span class="mono">${esc(ws.meetingAccessNote)}</span></p>` : ''}
+                    `
+                    : `<p class="text-xs text-muted">Meeting link is not yet available. Authorized faculty can add a valid link via <strong>Manage Meeting</strong>.</p>`
+            ) : `
+              <div class="notice-banner notice-banner--amber" style="padding:0.65rem 0.85rem;">
+                ${icon('shield', 16)}
+                <div class="text-xs"><strong>Privacy Protection (Demo):</strong> Meeting URL, instructions, and optional access passcode are hidden from unregistered visitors. Register in demo mode to view them inside <strong>My Registrations</strong>.</div>
+              </div>
+            `}
+          </div>
+        ` : ''}
 
         <div class="mb-3">
           <h3 style="font-size:0.88rem;margin-bottom:0.5rem;">Approval Workflow History (Demo)</h3>
@@ -172,6 +210,10 @@ window.CSHub = window.CSHub || {};
         const editVenueBtn = body.querySelector('#ws-modal-edit-venue');
         if (editVenueBtn) {
           editVenueBtn.addEventListener('click', () => openWorkshopScheduleModal(ws.id));
+        }
+        const manageMeetBtn = body.querySelector('#ws-modal-manage-meet');
+        if (manageMeetBtn) {
+          manageMeetBtn.addEventListener('click', () => openMeetingManagerModal(ws.id));
         }
         const remWsBtn = body.querySelector('#ws-modal-remind');
         if (remWsBtn && window.CSHub.calendar) {
@@ -378,7 +420,8 @@ window.CSHub = window.CSHub || {};
       return;
     }
     const rows = [
-      { label: 'Category', fn: (w) => w.category },
+      { label: 'Academic Domain', fn: (w) => w.domain || 'Computer Science' },
+      { label: 'Topic / Category', fn: (w) => w.category },
       { label: 'Fee (Demo)', fn: (w) => formatINR(w.price) },
       { label: 'Mode & Platform', fn: (w) => `${w.mode}${w.platform !== 'On Campus' ? ` (${w.platform})` : ''}` },
       { label: 'Skill Level', fn: (w) => w.level },
@@ -445,7 +488,9 @@ window.CSHub = window.CSHub || {};
       subtitle: `${p.category} • ${p.course} • Demo Project Showcase`,
       size: 'lg',
       bodyHtml: `
-        <img loading="lazy" decoding="async" src="${esc(p.image || 'assets/images/project-ai-research.jpg')}" alt="${esc(p.title)}" style="width:100%;max-height:260px;object-fit:cover;border-radius:var(--radius-md);margin-bottom:1rem;border:1px solid var(--border-gray);">
+        ${(p.visualKey && window.CSHub.visuals)
+          ? `<div class="card-media card-media--svg mb-3" style="border-radius:var(--radius-md);overflow:hidden;border:1px solid var(--border-gray);">${window.CSHub.visuals.topicIllustration(p.visualKey, p.title)}</div>`
+          : `<img loading="lazy" decoding="async" src="${esc(p.image || 'assets/images/project-ai-research.jpg')}" alt="${esc(p.title)}" style="width:100%;max-height:260px;object-fit:cover;border-radius:var(--radius-md);margin-bottom:1rem;border:1px solid var(--border-gray);">`}
         <div class="flex-row mb-3">
           <span class="badge ${statusBadgeClass(p.status)}">${esc(p.status)}</span>
           ${p.impactTag ? `<span class="badge badge-sky">${esc(p.impactTag)}</span>` : ''}
@@ -475,6 +520,7 @@ window.CSHub = window.CSHub || {};
           <button type="button" class="btn ${liked ? 'btn-success' : 'btn-primary'} btn-sm" id="proj-like-btn">${icon('heart', 15)} Appreciate (${p.appreciations || 0})</button>
           <button type="button" class="btn btn-outline btn-sm" id="proj-save-btn">${icon('bookmark', 15)} ${saved ? 'Saved' : 'Save'}</button>
           <button type="button" class="btn btn-soft btn-sm" id="proj-req-mentor">${icon('userCheck', 15)} Request Mentor</button>
+          <button type="button" class="btn btn-outline btn-sm" id="proj-req-collab">${icon('users', 15)} Request Collaboration</button>
           ${gh ? `<a href="${esc(gh)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">${icon('github', 15)} GitHub</a>` : '<span class="badge badge-gray">GitHub Link Pending</span>'}
           ${live ? `<a href="${esc(live)}" target="_blank" rel="noopener noreferrer" class="btn btn-soft btn-sm">${icon('externalLink', 15)} Live Demo</a>` : ''}
           <button type="button" class="btn btn-outline btn-sm" id="proj-share-li">${icon('linkedin', 15)} Share on LinkedIn</button>
@@ -517,6 +563,11 @@ window.CSHub = window.CSHub || {};
           if (window.CSHub.engine) window.CSHub.engine.logActivity({ category: 'Project', title: `Mentor requested: ${p.title}`, desc: 'Pending faculty/mentor review (demo).', route: 'projects' });
           if (window.CSHub.events) window.CSHub.events.emit('mentor:requested', { to: p.guide || 'Faculty', projectId: p.id });
           toast('Project mentorship request sent locally (demo).', 'success');
+        });
+        body.querySelector('#proj-req-collab').addEventListener('click', () => {
+          store.addNotification('Collaboration Request Logged (Demo)', `Sent local collaboration interest for "${p.title}" (${p.domain || 'Computer Science'}).`, 'info');
+          if (window.CSHub.engine) window.CSHub.engine.logActivity({ category: 'Project', title: `Collab requested: ${p.title}`, desc: `${s.studentProfile.studentName} expressed interest in collaborating (demo).`, route: 'projects' });
+          toast(`Collaboration interest logged locally for "${p.title}" (demo).`, 'success');
         });
         body.querySelector('#proj-edit-btn').addEventListener('click', () => openProjectSubmitModal(p.id));
         const appWallBtn = body.querySelector('#proj-approve-wall');
@@ -784,6 +835,8 @@ window.CSHub = window.CSHub || {};
     const s = store.getState();
     const res = s.learningResources.find((r) => r.id === resId);
     if (!res) return;
+    s.recentlyViewedResources = [res.id, ...(Array.isArray(s.recentlyViewedResources) ? s.recentlyViewedResources.filter((id) => id !== res.id) : [])].slice(0, 4);
+    store.save();
     const ytId = getYoutubeEmbedId(res.youtubeUrl);
     const ext = safeUrl(res.externalUrl);
     const saved = s.savedResources.includes(res.id);
@@ -804,7 +857,11 @@ window.CSHub = window.CSHub || {};
                 <span class="text-xs">To avoid broken or invented video links, you can preview any authorized YouTube URL locally by pasting it below (stored only in your browser).</span>
               </div>
             </div>
-            <img loading="lazy" decoding="async" src="${esc(res.thumbnail || 'assets/images/cs-innovation-lab.jpg')}" alt="${esc(res.title)}" style="width:100%;max-height:240px;object-fit:cover;border-radius:var(--radius-md);margin-bottom:1rem;border:1px solid var(--border-gray);">
+            <div class="card-media card-media--svg mb-3" style="border-radius:var(--radius-md);overflow:hidden;border:1px solid var(--border-gray);">
+              ${window.CSHub.visuals
+                ? window.CSHub.visuals.topicIllustration(res.visualKey || res.category, res.title)
+                : `<img loading="lazy" decoding="async" src="${esc(res.thumbnail || 'assets/images/cs-innovation-lab.jpg')}" alt="${esc(res.title)}">`}
+            </div>
           `
         }
         <p class="text-sm text-muted mb-2">${esc(res.desc)}</p>
@@ -831,7 +888,8 @@ window.CSHub = window.CSHub || {};
         body.querySelector('#res-save-btn').addEventListener('click', (e) => {
           const added = store.toggleInArray('savedResources', res.id);
           e.currentTarget.innerHTML = `${icon('bookmark', 15)} ${added ? 'Saved' : 'Save Resource'}`;
-          toast(added ? 'Resource saved locally.' : 'Resource removed from saved.', 'info');
+          toast(added ? 'Resource saved locally — progress updated.' : 'Resource removed from saved.', 'info');
+          if (window.CSHub.app && window.CSHub.app.rerender) window.CSHub.app.rerender();
         });
         body.querySelector('#res-yt-save').addEventListener('click', () => {
           const raw = body.querySelector('#res-yt-input').value.trim();
@@ -1310,6 +1368,164 @@ window.CSHub = window.CSHub || {};
     });
   }
 
+  function openMeetingManagerModal(workshopId) {
+    const s = store.getState();
+    if (!['principal', 'hod', 'faculty', 'admin'].includes(s.session.role)) {
+      toast('Demo Permission: Sign in as Faculty, HOD, Principal, or Admin to manage meeting links.', 'warning');
+      return;
+    }
+    const ws = s.workshops.find((w) => w.id === workshopId);
+    if (!ws) return;
+    const V = window.CSHub.venues;
+    const se = (ws.time || '10:00 AM – 01:00 PM').split(/\s*[–—-]\s*/).map((p) => p.trim());
+    const initStart = se[0] || '10:00 AM';
+    const initEnd = se[1] || '01:00 PM';
+    const oldUrl = ws.meetingUrl || '';
+    const oldDate = ws.date || '';
+    const oldTime = ws.time || '';
+    const oldCancelled = Boolean(ws.cancelled);
+
+    openModal({
+      title: 'Manage Online Meeting Link (Demo)',
+      subtitle: `${ws.title} • Stored locally in browser localStorage (no external API)`,
+      size: 'lg',
+      bodyHtml: `
+        <div class="notice-banner notice-banner--amber mb-3">
+          ${icon('shield', 17)}
+          <div class="text-xs"><strong>Privacy & Demo Notice:</strong> Meeting URLs and optional passcodes are never exposed to unregistered students. Do not paste real confidential passwords into this demo prototype.</div>
+        </div>
+        <form id="meet-mgr-form" class="form-grid" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="mm-mode">Delivery Mode</label>
+            <select id="mm-mode" class="form-control">
+              ${['Online', 'Hybrid', 'Offline'].map((m) => `<option ${ws.mode === m ? 'selected' : ''}>${m}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="mm-platform">Meeting Platform</label>
+            <select id="mm-platform" class="form-control">
+              ${['Google Meet', 'Zoom', 'Microsoft Teams', 'Other'].map((p) => `<option ${ws.platform === p ? 'selected' : ''}>${p}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="mm-status">Meeting Status</label>
+            <select id="mm-status" class="form-control">
+              ${['Scheduled', 'Live', 'Completed', 'Cancelled'].map((st) => `<option ${(ws.cancelled ? 'Cancelled' : (ws.meetingStatus || 'Scheduled')) === st ? 'selected' : ''}>${st}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="mm-date">Meeting Date</label>
+            <input id="mm-date" type="date" class="form-control" value="${esc(ws.date || '')}">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="mm-start">Start Time</label>
+            <input id="mm-start" class="form-control" value="${esc(initStart)}" placeholder="10:00 AM">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="mm-end">End Time</label>
+            <input id="mm-end" class="form-control" value="${esc(initEnd)}" placeholder="01:00 PM">
+          </div>
+          <div class="form-group form-full">
+            <label class="form-label" for="mm-url">Meeting URL <span id="mm-url-req" class="req">*</span></label>
+            <input id="mm-url" type="url" class="form-control" value="${esc(ws.meetingUrl || '')}" placeholder="https://meet.google.com/... (replace expired link here)">
+            <span class="form-hint">Must start with https:// or http://. Clear field only if Offline or link not yet published.</span>
+          </div>
+          <div class="form-group form-full">
+            <label class="form-label" for="mm-inst">Meeting Instructions</label>
+            <textarea id="mm-inst" class="form-control" placeholder="e.g. Join 10 minutes early with your laptop and mute mic on entry...">${esc(ws.meetingInstructions || '')}</textarea>
+          </div>
+          <div class="form-group form-full">
+            <label class="form-label" for="mm-pass">Optional Meeting Password / Access Instructions (Private Demo Field)</label>
+            <input id="mm-pass" class="form-control" value="${esc(ws.meetingAccessNote || '')}" placeholder="Optional demo passcode or waiting-room note (hidden publicly)">
+          </div>
+          <div class="form-full flex-between">
+            ${oldUrl ? '<button type="button" class="btn btn-danger-outline btn-xs" id="mm-clear-url">Remove Link</button>' : '<span></span>'}
+            <div class="flex-row">
+              <button type="button" class="btn btn-outline btn-sm" data-close-modal>Cancel</button>
+              <button type="submit" class="btn btn-primary btn-sm">Save Meeting Details (Demo)</button>
+            </div>
+          </div>
+        </form>
+      `,
+      onMount(body) {
+        const modeEl = body.querySelector('#mm-mode');
+        const reqStar = body.querySelector('#mm-url-req');
+        const syncReq = () => { if (reqStar) reqStar.style.display = modeEl.value === 'Online' ? 'inline' : 'none'; };
+        syncReq();
+        modeEl.addEventListener('change', syncReq);
+
+        const clearBtn = body.querySelector('#mm-clear-url');
+        if (clearBtn) {
+          clearBtn.addEventListener('click', () => { body.querySelector('#mm-url').value = ''; });
+        }
+
+        body.querySelector('#meet-mgr-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const newMode = modeEl.value;
+          const newPlatform = newMode === 'Offline' ? 'On Campus' : body.querySelector('#mm-platform').value;
+          const newStatus = body.querySelector('#mm-status').value;
+          const newDate = body.querySelector('#mm-date').value;
+          const startT = body.querySelector('#mm-start').value.trim();
+          const endT = body.querySelector('#mm-end').value.trim();
+          const rawUrl = body.querySelector('#mm-url').value.trim();
+          const cleanUrl = rawUrl ? safeUrl(rawUrl) : '';
+
+          if (rawUrl && !cleanUrl) {
+            return toast('Enter a valid https:// or http:// meeting URL.', 'warning');
+          }
+          if (newMode === 'Online' && newStatus !== 'Cancelled' && newStatus !== 'Completed' && !cleanUrl) {
+            return toast('Online workshops require a valid meeting URL.', 'warning');
+          }
+          if (V && startT && endT) {
+            const ms = V.parseTimeMinutes(startT);
+            const me = V.parseTimeMinutes(endT);
+            if (ms === null || me === null) return toast('Enter valid start/end times like "10:00 AM" and "01:00 PM".', 'warning');
+            if (me <= ms) return toast('End time must be after start time.', 'warning');
+          }
+
+          const newTime = (startT && endT) ? `${startT} – ${endT}` : (ws.time || 'TBA');
+          const vObj = V ? V.findVenue(s.venues, ws.venueId) : null;
+          ws.mode = newMode;
+          ws.platform = newPlatform;
+          ws.meetingStatus = newStatus;
+          ws.cancelled = newStatus === 'Cancelled';
+          ws.meetingUrl = newMode === 'Offline' ? '' : cleanUrl;
+          ws.meetingInstructions = body.querySelector('#mm-inst').value.trim();
+          ws.meetingAccessNote = body.querySelector('#mm-pass').value.trim();
+          ws.date = newDate;
+          ws.dateDisplay = newDate ? `${newDate} (Demo)` : 'Dates TBA';
+          ws.time = newTime;
+          if (newMode === 'Online') ws.location = `Online (${newPlatform})`;
+          else if (newMode === 'Hybrid') ws.location = `${vObj ? vObj.name : 'Campus Venue TBA'} + ${newPlatform}`;
+          else ws.location = vObj ? vObj.name : 'Campus Venue TBA';
+
+          store.save();
+
+          // Accurate change notifications (in-app local demo only)
+          if (!oldUrl && ws.meetingUrl) {
+            store.addNotification('Meeting Link Added (Demo)', `"${ws.title}" meeting link is now available to registered students inside My Registrations.`, 'schedule');
+          } else if (oldUrl && ws.meetingUrl && oldUrl !== ws.meetingUrl) {
+            store.addNotification('Meeting Link Updated (Demo)', `"${ws.title}" meeting link was replaced/updated (${newPlatform}).`, 'schedule');
+          }
+          if (oldDate !== ws.date || oldTime !== ws.time) {
+            store.addNotification('Workshop Time Changed (Demo)', `"${ws.title}" rescheduled to ${ws.date || 'TBA'} • ${ws.time}.`, 'schedule');
+          }
+          if (!oldCancelled && ws.cancelled) {
+            store.addNotification('Workshop Cancelled (Demo)', `"${ws.title}" was marked Cancelled.`, 'schedule');
+          }
+          if (window.CSHub.engine) {
+            window.CSHub.engine.logActivity({ category: 'Workshop', title: `Meeting Updated: ${ws.title}`, desc: `${newMode} • ${newPlatform} • Status: ${newStatus}`, route: 'workshops' });
+          }
+          if (window.CSHub.events) window.CSHub.events.emit('workshop:updated', { id: ws.id, meetingStatus: newStatus });
+
+          toast('Meeting details saved locally (DEMO DATA).', 'success');
+          closeModal();
+          window.CSHub.app.rerender();
+        });
+      }
+    });
+  }
+
   window.CSHub.modals = {
     renderWorkflowStepper,
     openWorkshopDetail,
@@ -1322,6 +1538,7 @@ window.CSHub = window.CSHub || {};
     openGuestInvitePreview,
     openCalendarModal,
     openWorkshopScheduleModal,
+    openMeetingManagerModal,
     openWorkshopEditorModal,
     openVenueEditorModal,
     openNotificationsDrawer,

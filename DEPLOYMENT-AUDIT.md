@@ -54,7 +54,7 @@
 - `index.html` directly at repository root — zero wrapper folder, zero `__MACOSX` or `.DS_Store`.
 - All CSS, JS, image, icon, and manifest references are relative and **Linux case-sensitive verified** (`0` broken refs).
 - `manifest.webmanifest` uses `"start_url": "./index.html"` and `"scope": "./"`.
-- `sw.js` (`cs-workshop-hub-v5`) isolates fetches with `reqUrl.href.startsWith(self.registration.scope)` so sibling repos under the same `github.io` origin never collide, serves `./index.html` offline **only** for `navigate` requests, and returns `Response.error()` for missing sub-resources.
+- `sw.js` (`cs-workshop-hub-v6`) isolates fetches with `reqUrl.href.startsWith(self.registration.scope)` so sibling repos under the same `github.io` origin never collide, serves `./index.html` offline **only** for `navigate` requests, and returns `Response.error()` for missing sub-resources.
 - **Honest disclosure:** A PWA is installable where supported by browsers, but is not automatically a native Android/iOS app store binary.
 
 ---

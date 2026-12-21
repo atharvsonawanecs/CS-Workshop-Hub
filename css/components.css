@@ -320,7 +320,7 @@
 }
 
 .card-title {
-  font-size: 1.08rem;
+  font-size: clamp(1.0625rem, 1.25vw, 1.1875rem);
   font-weight: 700;
   color: var(--charcoal);
   margin-bottom: 0.42rem;
@@ -1069,8 +1069,8 @@ textarea.form-control {
 }
 
 .toast--success { border-left-color: var(--muted-green); }
-.toast--warning { border-left-color: #EAB308; }
-.toast--danger { border-left-color: #F04438; }
+.toast--warning { border-left-color: var(--status-warning); }
+.toast--danger { border-left-color: var(--status-error); }
 
 /* Empty State */
 .empty-state {

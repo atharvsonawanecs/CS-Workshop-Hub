@@ -18,6 +18,7 @@ window.CSHub = window.CSHub || {};
 
   const ui = {
     wsSearch: '',
+    wsDomain: 'All',
     wsCat: 'All',
     wsPay: 'all', // all | Free | Paid
     wsMaxPrice: 'any',
@@ -34,6 +35,7 @@ window.CSHub = window.CSHub || {};
     scheduleDay: 'day1',
     aiPrefs: {
       query: '',
+      domain: 'All',
       course: '',
       skills: '',
       interests: '',
@@ -45,16 +47,21 @@ window.CSHub = window.CSHub || {};
       certificate: 'any'
     },
     projSearch: '',
+    projDomain: 'All',
     projCat: 'All',
     projStatus: 'All',
+    projIdeaOnly: false,
     commTab: 'qa', // qa | team | opportunities | alumni | problems | guests
     qaCat: 'All',
     qaSearch: '',
     oppCat: 'All',
+    oppSearch: '',
+    oppSavedOnly: false,
     probCat: 'All',
     guestCat: 'All',
     teamReq: { idea: '', technologies: 'Python, JavaScript', roles: 'Frontend Developer, ML Engineer', group: 'Any', duration: '4 weeks' },
     learnTab: 'recorded', // recorded | live
+    learnDomain: 'All',
     learnSearch: '',
     learnCat: 'All',
     learnSavedOnly: false,
@@ -88,8 +95,9 @@ window.CSHub = window.CSHub || {};
     return `
       <article class="card card-interactive tilt-3d" data-ws-card-id="${esc(ws.id)}">
         <div class="card-top">
-          <div class="flex-row" style="gap:0.4rem;align-items:center;">
+          <div class="flex-row" style="gap:0.35rem;align-items:center;">
             <span class="ws-cat-icon-float" aria-hidden="true">${icon(catIcon, 14)}</span>
+            ${window.CSHub.visuals ? window.CSHub.visuals.domainBadgeHtml(ws.domain || 'Computer Science') : ''}
             <span class="badge badge-sky">${esc(ws.eventType || ws.category)}</span>
             <span class="badge ${ws.paymentType === 'Free' ? 'badge-green' : 'badge-amber'}">${esc(formatINR(ws.price))}</span>
             ${ws.cancelled ? '<span class="badge badge-danger">Cancelled</span>' : (!isUpcoming ? '<span class="badge badge-gray">Past</span>' : '')}
@@ -104,6 +112,12 @@ window.CSHub = window.CSHub || {};
             <ul style="padding-left:1rem;font-size:0.76rem;color:var(--slate-gray);display:flex;flex-direction:column;gap:0.18rem;">
               ${matchMeta.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}
             </ul>
+            ${(matchMeta.skillGaps && matchMeta.skillGaps.length) ? `<div class="text-xs mt-1"><strong>Skill gaps covered:</strong> <span class="text-muted">${esc(matchMeta.skillGaps.join(', '))}</span></div>` : ''}
+            ${matchMeta.careerRelevance ? `<div class="text-xs mt-1"><strong>Career relevance:</strong> <span class="text-muted">${esc(matchMeta.careerRelevance)}</span></div>` : ''}
+            ${(() => {
+              const resMatch = (s.learningResources || []).find((lr) => lr.category === ws.category || (lr.domain && lr.domain === ws.domain));
+              return resMatch ? `<div class="text-xs mt-1"><strong>Suggested resource:</strong> <button type="button" style="background:none;border:none;color:var(--royal-blue);cursor:pointer;padding:0;font-weight:600;text-decoration:underline;" data-open-resource="${esc(resMatch.id)}">${esc(resMatch.title)}</button></div>` : '';
+            })()}
             ${matchMeta.nextWorkshop ? `<div class="text-xs mt-1"><strong>Next suggested:</strong> <button type="button" style="background:none;border:none;color:var(--royal-blue);cursor:pointer;padding:0;font-weight:600;text-decoration:underline;" data-open-workshop="${esc(matchMeta.nextWorkshop.id)}">${esc(matchMeta.nextWorkshop.title)}</button></div>` : ''}
           </div>
         ` : ''}
@@ -111,7 +125,7 @@ window.CSHub = window.CSHub || {};
           <div class="spec-item">${icon('calendar', 13)} <span>${esc(ws.dateDisplay || formatDateShort(ws.date))}</span></div>
           <div class="spec-item">${icon('clock', 13)} <span>${esc(ws.duration)} • ${esc(ws.level)}</span></div>
           <div class="spec-item" title="${esc(venueLabel)}${esc(venueCapNote)}">${icon('mapPin', 13)} <span>${esc(venueLabel)}</span></div>
-          <div class="spec-item">${icon('award', 13)} <span>${ws.certificate ? 'Certificate (Demo)' : 'No Certificate'}</span></div>
+          <div class="spec-item">${icon(ws.mode === 'Offline' ? 'award' : 'video', 13)} <span>${ws.mode === 'Offline' ? (ws.certificate ? 'Certificate (Demo)' : 'No Certificate') : `${esc(ws.platform || 'Online')} • ${esc(ws.cancelled ? 'Cancelled' : (ws.meetingStatus || 'Scheduled'))}`}</span></div>
         </div>
         ${isUpcoming ? `
           <div class="mb-2">
@@ -137,15 +151,22 @@ window.CSHub = window.CSHub || {};
   function projectCardHtml(p, extraClass = '') {
     const s = store.getState();
     const liked = s.appreciatedProjects.includes(p.id);
+    const V = window.CSHub.visuals;
+    const mediaHtml = (p.visualKey && V)
+      ? V.topicIllustration(p.visualKey, p.title)
+      : `<img src="${esc(p.image || 'assets/images/project-ai-research.jpg')}" alt="${esc(p.title)}" loading="lazy" decoding="async">`;
     return `
       <article class="card card-interactive tilt-3d ${extraClass}" data-proj-card-id="${esc(p.id)}">
-        <div class="card-media">
-          <img src="${esc(p.image || 'assets/images/project-ai-research.jpg')}" alt="${esc(p.title)}" loading="lazy">
-          <span class="card-media-tag">${esc(p.impactTag || p.category)} • DEMO</span>
+        <div class="card-media card-media--svg">
+          ${mediaHtml}
+          <span class="card-media-tag">${esc(p.isSampleIdea ? 'Sample Project Idea (Demo)' : (p.impactTag || p.category) + ' • DEMO')}</span>
         </div>
         <div class="card-top">
-          <span class="badge badge-sky">${esc(p.category)}</span>
-          <span class="badge ${statusBadgeClass(p.status)}">${esc(p.status)}</span>
+          <div class="flex-row" style="gap:0.35rem;">
+            ${V ? V.domainBadgeHtml(p.domain || 'Computer Science') : ''}
+            <span class="badge badge-sky">${esc(p.category)}</span>
+          </div>
+          <span class="badge ${p.isSampleIdea ? 'badge-demo' : statusBadgeClass(p.status)}">${esc(p.isSampleIdea ? 'Sample Idea' : p.status)}</span>
         </div>
         <h3 class="card-title">${esc(p.title)}</h3>
         <p class="card-desc">${esc(p.shortDesc)}</p>
@@ -212,6 +233,8 @@ window.CSHub = window.CSHub || {};
           <text x="308" y="71" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono,monospace" font-size="9" font-weight="700">%</text>
           <text class="nn-node-lbl" x="308" y="96">Match Score</text>
         </svg>
+        <div class="flex-between text-xs mt-1" style="color:#9FB2CA;"><span>Local rule evaluation (deterministic)</span><span class="mono" style="color:#9EDEC8;">READY</span></div>
+        <div class="progress-track mt-1" style="background:rgba(255,255,255,0.12);height:4px;"><div class="progress-fill" style="width:100%;background:linear-gradient(90deg,#2855C5,#39B8D5,#25836A);"></div></div>
       </div>
     `;
   }
@@ -231,6 +254,7 @@ window.CSHub = window.CSHub || {};
             <div class="flex-between mb-3" style="gap:0.75rem;flex-wrap:wrap;">
               <div class="segmented" role="tablist" aria-label="Algorithm visualizations">
                 <button type="button" class="seg-btn is-active" role="tab" aria-selected="true" data-algo-tab="sort">Bubble Sort</button>
+                <button type="button" class="seg-btn" role="tab" aria-selected="false" data-algo-tab="bsearch">Binary Search</button>
                 <button type="button" class="seg-btn" role="tab" aria-selected="false" data-algo-tab="bst">Binary Tree</button>
                 <button type="button" class="seg-btn" role="tab" aria-selected="false" data-algo-tab="graph">Graph BFS</button>
               </div>
@@ -245,6 +269,17 @@ window.CSHub = window.CSHub || {};
                   <button type="button" class="btn btn-primary btn-xs" id="algo-sort-play">Play Sort</button>
                   <button type="button" class="btn btn-outline btn-xs" id="algo-sort-step">Step</button>
                   <button type="button" class="btn btn-ghost btn-xs" id="algo-sort-shuffle">Shuffle</button>
+                </div>
+              </div>
+            </div>
+
+            <div data-algo-pane="bsearch" hidden>
+              <div id="algo-bsearch-cells" class="bs-cells mb-2" aria-label="Sorted array binary search"></div>
+              <div class="flex-between" style="gap:0.6rem;flex-wrap:wrap;">
+                <span id="algo-bsearch-out" class="mono text-xs text-muted">Target: 48 — press Step</span>
+                <div class="flex-row">
+                  <button type="button" class="btn btn-primary btn-xs" id="algo-bsearch-step">Step</button>
+                  <button type="button" class="btn btn-outline btn-xs" id="algo-bsearch-reset">Reset</button>
                 </div>
               </div>
             </div>
@@ -322,9 +357,9 @@ window.CSHub = window.CSHub || {};
               <span class="hero-pill hero-pill--accent"><span class="live-pulse-dot" aria-hidden="true"></span> ${esc(D.meta.event)}</span>
               <span class="hero-pill">Dept. of Computer Science • ${esc(D.meta.institutionShort)}</span>
             </div>
-            <h1 class="hero-headline">Learn. Build. Innovate. <span>Together.</span></h1>
+            <h1 class="hero-headline">Where Code Meets <span>Mathematics and Electronics.</span></h1>
             <p class="hero-subtext">
-              Discover workshops, practice algorithms, collaborate on projects and connect with the Computer Science community inside one modern interactive academic workspace.
+              Discover workshops, visualize concepts, build projects and connect ideas across Computer Science, Mathematics and Electronics.
             </p>
             <div class="hero-cta-group">
               <button type="button" class="btn btn-primary" data-nav="workshops">${icon('layers', 16)} Explore Workshops</button>
@@ -341,7 +376,11 @@ window.CSHub = window.CSHub || {};
           </div>
 
           <div class="hero-visual">
-            <div id="hero-cs-studio" class="cs-ide-shell" aria-label="Interactive Live Coding Studio">
+            <div id="hero-cs-studio" class="cs-ide-shell" aria-label="Interdisciplinary Innovator Match Engine">
+              <div class="im-header-bar">
+                <span class="im-brand">INTERDISCIPLINARY INNOVATOR MATCH</span>
+                <span class="im-status"><span id="im-status-dot" class="im-status-dot"></span><span id="im-status-text">Engine Ready • Local Demo</span></span>
+              </div>
               <div class="cs-ide-chrome">
                 <div class="cs-ide-dots" aria-hidden="true">
                   <span class="cs-ide-dot cs-ide-dot--r"></span>
@@ -353,29 +392,85 @@ window.CSHub = window.CSHub || {};
                   <button type="button" class="cs-ide-tab" role="tab" aria-selected="false" data-ide-lang="javascript">matcher.js</button>
                   <button type="button" class="cs-ide-tab" role="tab" aria-selected="false" data-ide-lang="sql">campus.sql</button>
                 </div>
-                <button type="button" class="cs-ide-run" id="cs-ide-run" aria-label="Run simulated demo code">▶ Run</button>
+                <button type="button" class="cs-ide-run" id="cs-ide-run" aria-label="Run Interdisciplinary Innovator Match Engine">▶ Run Engine</button>
               </div>
               <div id="cs-ide-code" class="cs-ide-body" aria-live="polite"></div>
-              <div id="cs-ide-terminal" class="cs-terminal" aria-live="polite"></div>
-              <div class="cs-lang-strip" aria-label="Core computer science domains">
-                <span class="cs-lang-pill">Python</span>
-                <span class="cs-lang-pill">JavaScript</span>
-                <span class="cs-lang-pill">AI / ML</span>
-                <span class="cs-lang-pill">DSA</span>
-                <span class="cs-lang-pill">SQL & Cloud</span>
-                <span class="cs-lang-pill">Cybersecurity</span>
-              </div>
-              <div class="cs-live-strip" aria-live="polite">
-                <div class="hero-live-kicker"><span class="live-pulse-dot" aria-hidden="true"></span> Live Activity Feed (Local Demo)</div>
-                <div id="hero-live-activity">
-                  ${((s.activityLog && s.activityLog.length) ? s.activityLog.slice(0, 2) : s.announcements.slice(0, 2)).map((a) => `
-                    <div class="hero-live-item">
-                      <span class="hero-float-dot"></span>
-                      <span class="hero-live-text">${esc(a.title)}</span>
-                    </div>
-                  `).join('')}
+
+              <div class="im-controls-grid">
+                <div>
+                  <label class="im-ctrl-lbl" for="im-domain-select">Academic Domain</label>
+                  <select id="im-domain-select" class="im-ctrl-input">
+                    <option value="Interdisciplinary" selected>Interdisciplinary</option>
+                    <option value="Computer Science">Computer Science</option>
+                    <option value="Mathematics">Mathematics</option>
+                    <option value="Electronics">Electronics</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="im-ctrl-lbl" for="im-diff-select">Difficulty</label>
+                  <select id="im-diff-select" class="im-ctrl-input">
+                    <option value="Any">Any Level</option>
+                    <option value="Beginner">Beginner</option>
+                    <option value="Intermediate">Intermediate</option>
+                    <option value="Advanced">Advanced</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="im-ctrl-lbl" for="im-goal-select">Learning Goal</label>
+                  <select id="im-goal-select" class="im-ctrl-input">
+                    <option value="">Any Goal</option>
+                    ${D.constants.careerGoals.map((g) => `<option value="${esc(g)}">${esc(g)}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="im-ctrl-lbl" for="im-cat-select">Preferred Category</label>
+                  <select id="im-cat-select" class="im-ctrl-input">
+                    <option value="">Auto Match</option>
+                    ${['AI', 'Machine Learning', 'Web Development', 'Cyber Security', 'Data Science', 'Linear Algebra', 'Mathematical Modelling', 'Applied Statistics', 'Numerical Methods', 'Digital Electronics', 'Arduino & IoT', 'Embedded Systems', 'Signal Processing', 'Interdisciplinary'].map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}
+                  </select>
+                </div>
+                <div style="grid-column:1 / -1;">
+                  <label class="im-ctrl-lbl" for="im-interests-input">Interests (comma separated)</label>
+                  <input id="im-interests-input" class="im-ctrl-input" placeholder="e.g. matrix, prediction, sensors, neural networks">
                 </div>
               </div>
+
+              <div class="im-skills-row" role="group" aria-label="Toggle skill nodes for deterministic matching">
+                <span class="mono text-xs" style="color:var(--muted-dark-text);">Skills:</span>
+                <div id="im-skills-box" class="flex-row" style="gap:0.3rem;"></div>
+              </div>
+              <svg id="im-packet-flow" class="im-packet-svg" viewBox="0 0 360 30" aria-hidden="true">
+                <line x1="20" y1="15" x2="340" y2="15" stroke="rgba(220,235,250,0.22)" stroke-width="1.5"/>
+                <line class="im-packet" x1="20" y1="15" x2="340" y2="15"/>
+                <circle cx="24" cy="15" r="4" fill="#2855C5" stroke="#DCEBFA" stroke-width="1"/>
+                <circle cx="128" cy="15" r="4" fill="#14243A" stroke="#39B8D5" stroke-width="1.5"/>
+                <circle cx="232" cy="15" r="4" fill="#14243A" stroke="#39B8D5" stroke-width="1.5"/>
+                <circle cx="336" cy="15" r="4.5" fill="#25836A" stroke="#DCEBFA" stroke-width="1"/>
+              </svg>
+              <div id="im-error-msg" class="im-error-banner" hidden role="alert"></div>
+              <div class="im-result-panel">
+                <div class="flex-between">
+                  <span class="mono text-xs" style="color:#39B8D5;font-weight:700;">LOCAL RULE MATCH • NO EXTERNAL AI API</span>
+                  <button type="button" class="btn btn-ghost btn-xs" id="im-reset-btn" style="color:var(--muted-dark-text);padding:0.15rem 0.45rem;">Reset</button>
+                </div>
+                <div class="progress-track" style="background:rgba(255,255,255,0.12);height:6px;"><div id="im-progress-fill" class="progress-fill" style="width:0%;background:linear-gradient(90deg,#2855C5,#39B8D5,#25836A);transition:width 360ms ease;"></div></div>
+                <div class="im-match-grid">
+                  <div class="im-match-cell"><span class="im-match-lbl">Domain</span><span id="im-match-domain" class="im-match-val">—</span></div>
+                  <div class="im-match-cell"><span class="im-match-lbl">Track</span><span id="im-match-track" class="im-match-val">—</span></div>
+                  <div class="im-match-cell"><span class="im-match-lbl">Compatibility</span><span id="im-match-score" class="im-match-val" style="color:#39B8D5;">—</span></div>
+                  <div class="im-match-cell" style="grid-column:span 2;"><span class="im-match-lbl">Suggested Workshop</span><span id="im-match-activity" class="im-match-val">—</span></div>
+                  <div class="im-match-cell"><span class="im-match-lbl">Project Idea</span><span id="im-match-project" class="im-match-val">—</span></div>
+                </div>
+                <div class="im-actions">
+                  <span id="im-match-reason" class="text-xs" style="color:var(--muted-dark-text);flex:1 1 160px;">Select inputs and click Run Engine.</span>
+                  <button type="button" class="btn btn-primary btn-xs" id="im-explore-btn">Explore Match →</button>
+                </div>
+                <div class="im-history-wrap">
+                  <span class="mono" style="font-size:0.58rem;color:var(--muted-dark-text);text-transform:uppercase;">Execution History:</span>
+                  <div id="im-history-list" class="flex-row" style="gap:0.3rem;"></div>
+                </div>
+              </div>
+              <div id="cs-ide-terminal" class="cs-terminal" aria-live="polite"></div>
             </div>
             ${featuredWs ? `
               <aside class="featured-spotlight tilt-3d" aria-label="Featured workshop spotlight">
@@ -395,6 +490,60 @@ window.CSHub = window.CSHub || {};
                 </div>
               </aside>
             ` : ''}
+          </div>
+        </div>
+      </section>
+
+      <!-- 1b. Three Academic Domains & Interdisciplinary Pipeline -->
+      <section class="section-white anim-reveal">
+        <div class="container">
+          <div class="section-header-split">
+            <div>
+              <span class="eyebrow">${icon('layers', 12)} Interdisciplinary Ecosystem</span>
+              <h2 class="section-title">Three Pillars of Modern Technical Innovation</h2>
+              <p class="section-lead">Serving Computer Science, Mathematics, and Electronics equally inside one cohesive Sangamner College academic platform.</p>
+            </div>
+          </div>
+
+          <div class="grid-3 mb-4">
+            ${[
+              { domain: 'Computer Science', visual: 'ai-ml', desc: 'Build intelligent software, secure systems, databases, cloud architectures, and responsive web applications.', topics: ['AI/ML', 'Python', 'Java', 'Web Dev', 'Cybersecurity', 'Cloud'] },
+              { domain: 'Mathematics', visual: 'linear-algebra', desc: 'Explore matrix transformations, calculus, differential equations, probability, and computational modelling.', topics: ['Linear Algebra', 'Calculus', 'Statistics', 'Geometry', 'Numerical Methods'] },
+              { domain: 'Electronics', visual: 'arduino', desc: 'Design digital logic circuits, analyze waveforms, interface sensors, and build Arduino & IoT prototypes.', topics: ['Logic Gates', 'Analog Circuits', 'Arduino', 'IoT', 'Embedded Systems'] }
+            ].map((dm) => `
+              <article class="card card-interactive tilt-3d domain-discovery-card domain-discovery-card--${dm.domain === 'Mathematics' ? 'math' : dm.domain === 'Electronics' ? 'elec' : 'cs'}">
+                <div class="card-media card-media--svg">
+                  ${window.CSHub.visuals ? window.CSHub.visuals.topicIllustration(dm.visual, dm.domain) : ''}
+                </div>
+                <div class="card-top">
+                  ${window.CSHub.visuals ? window.CSHub.visuals.domainBadgeHtml(dm.domain) : ''}
+                  <span class="text-xs mono text-muted">${s.workshops.filter((w) => (w.domain || 'Computer Science') === dm.domain && w.approvalStatus === 'Published').length} tracks</span>
+                </div>
+                <h3 class="card-title">${esc(dm.domain)}</h3>
+                <p class="card-desc">${esc(dm.desc)}</p>
+                <div class="tag-list mb-3">${dm.topics.map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+                <button type="button" class="btn btn-primary btn-xs mt-auto" data-explore-domain="${esc(dm.domain)}">Explore ${esc(dm.domain)} →</button>
+              </article>
+            `).join('')}
+          </div>
+
+          <div class="interdisc-flow" aria-label="Interdisciplinary connection pipeline">
+            ${[
+              ['Mathematics', 'Domain 01', '#39B8D5'],
+              ['Algorithms', 'Logic Bridge', '#2855C5'],
+              ['Computer Science', 'Domain 02', '#3867E8'],
+              ['Electronics', 'Domain 03', '#25836A'],
+              ['Real-world Innovation', 'Impact', '#DCEBFA']
+            ].map(([label, sub, col], i, arr) => `
+              <div class="interdisc-node" style="--node-col:${col};">
+                <span class="interdisc-dot"></span>
+                <div>
+                  <span class="interdisc-sub">${sub}</span>
+                  <strong class="interdisc-lbl">${label}</strong>
+                </div>
+              </div>
+              ${i < arr.length - 1 ? '<span class="interdisc-connector" aria-hidden="true"><span class="interdisc-pulse"></span></span>' : ''}
+            `).join('')}
           </div>
         </div>
       </section>
@@ -448,6 +597,23 @@ window.CSHub = window.CSHub || {};
 
       <!-- 2b. Interactive Algorithms & Data Structures Visualizer -->
       ${algoVisualizerHtml()}
+
+      <!-- 2c. Interactive Mathematics & Electronics Visual Labs -->
+      <section class="section-white anim-reveal">
+        <div class="container">
+          <div class="section-header-split">
+            <div>
+              <span class="eyebrow">${icon('sparkles', 12)} Hands-On Concept Visualizers</span>
+              <h2 class="section-title">Mathematics & Electronics Interactive Labs</h2>
+              <p class="section-lead">Test derivatives, 2×2 matrix transforms, probability bands, digital logic gates, oscilloscope waveforms, and IoT sensor telemetry — pure SVG & JavaScript.</p>
+            </div>
+          </div>
+          <div class="grid-2" style="gap:1.25rem;align-items:start;">
+            ${window.CSHub.visuals ? window.CSHub.visuals.mathLabHtml() : ''}
+            ${window.CSHub.visuals ? window.CSHub.visuals.electronicsLabHtml() : ''}
+          </div>
+        </div>
+      </section>
 
       <!-- 3. AI Workshop Finder Preview -->
       <section class="section-sky anim-reveal">
@@ -790,6 +956,12 @@ window.CSHub = window.CSHub || {};
 
               <div class="form-grid-3" style="padding-top:1rem;border-top:1px solid var(--border-gray);">
                 <div class="form-group">
+                  <label class="form-label" for="ai-domain">Academic Domain</label>
+                  <select id="ai-domain" class="form-control">
+                    ${['All', 'Computer Science', 'Mathematics', 'Electronics', 'Interdisciplinary'].map((dm) => `<option value="${esc(dm)}" ${ui.aiPrefs.domain === dm ? 'selected' : ''}>${dm === 'All' ? 'All Domains' : esc(dm)}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="form-group">
                   <label class="form-label" for="ai-course">Course / Academic Year</label>
                   <select id="ai-course" class="form-control">
                     <option value="">Any Course</option>
@@ -886,6 +1058,7 @@ window.CSHub = window.CSHub || {};
 
     const filtered = s.workshops.filter((ws) => {
       if (ws.approvalStatus !== 'Published') return false;
+      if (ui.wsDomain !== 'All' && (ws.domain || 'Computer Science') !== ui.wsDomain) return false;
       if (ui.wsCat !== 'All' && ws.category !== ui.wsCat) return false;
       if (ui.wsPay !== 'all' && ws.paymentType !== ui.wsPay) return false;
       if (ui.wsMaxPrice !== 'any' && Number(ws.price || 0) > Number(ui.wsMaxPrice)) return false;
@@ -936,6 +1109,38 @@ window.CSHub = window.CSHub || {};
           </div>
 
           ${ui.wsTab === 'catalog' ? `
+            ${(() => {
+              const feat = s.workshops.find((w) => w.featured && w.approvalStatus === 'Published' && w.status === 'upcoming') || s.workshops.find((w) => w.approvalStatus === 'Published' && w.status === 'upcoming');
+              if (!feat) return '';
+              const cd = window.CSHub.calendar ? window.CSHub.calendar.getCountdownText({ date: feat.date, startTime: (feat.time || '').split('–')[0].trim(), status: feat.status === 'past' ? 'Completed' : 'Upcoming', cancelled: feat.cancelled }) : '';
+              const vKey = (feat.domain === 'Mathematics') ? 'linear-algebra' : (feat.domain === 'Electronics') ? 'arduino' : 'ai-ml';
+              return `
+                <div class="featured-ws-banner mb-3">
+                  <div class="featured-ws-media">
+                    ${window.CSHub.visuals ? window.CSHub.visuals.topicIllustration(vKey, feat.title) : ''}
+                  </div>
+                  <div class="featured-ws-body">
+                    <div class="flex-row mb-1">
+                      <span class="badge badge-sky">Featured Workshop</span>
+                      ${window.CSHub.visuals ? window.CSHub.visuals.domainBadgeHtml(feat.domain || 'Computer Science') : ''}
+                      ${cd && cd !== 'Dates TBA' && cd !== 'Completed' && cd !== 'Cancelled' ? `<span class="badge badge-navy">${esc(cd)}</span>` : '<span class="badge badge-demo">Dates TBA (Demo)</span>'}
+                    </div>
+                    <h2 style="font-size:1.35rem;color:#F8FAFC;">${esc(feat.title)}</h2>
+                    <p class="text-sm mt-1 mb-2" style="color:var(--muted-dark-text);">${esc(feat.shortDesc)}</p>
+                    <div class="flex-row">
+                      <button type="button" class="btn btn-primary btn-sm" data-open-register="${esc(feat.id)}">Register (Demo)</button>
+                      <button type="button" class="btn btn-secondary btn-sm" data-open-workshop="${esc(feat.id)}">Inspect Details →</button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            })()}
+            <div class="pill-group mb-3" role="group" aria-label="Filter workshops by academic domain">
+              ${['All', 'Computer Science', 'Mathematics', 'Electronics', 'Interdisciplinary'].map((dom) => {
+                const cnt = dom === 'All' ? s.workshops.filter((w) => w.approvalStatus === 'Published').length : s.workshops.filter((w) => w.approvalStatus === 'Published' && (w.domain || 'Computer Science') === dom).length;
+                return `<button type="button" class="pill-btn ${ui.wsDomain === dom ? 'is-active' : ''}" data-ws-domain="${esc(dom)}">${esc(dom === 'All' ? 'All Domains' : dom)} (${cnt})</button>`;
+              }).join('')}
+            </div>
             <div class="filter-panel">
               <div class="filter-row">
                 <div class="search-box">
@@ -1008,6 +1213,21 @@ window.CSHub = window.CSHub || {};
               </div>
             `}
           ` : ui.wsTab === 'venues' ? `
+            <div class="db-sync-card mb-3" aria-label="Local Database and Schedule Sync Diagram">
+              <svg width="164" height="48" viewBox="0 0 164 48" style="flex-shrink:0;" role="img" aria-label="Client to Local Store sync diagram">
+                <ellipse cx="26" cy="14" rx="18" ry="6" fill="#DCEBFA" stroke="#14243A" stroke-width="1.6"/>
+                <path d="M8 14v18c0 3.3 8 6 18 6s18-2.7 18-6V14" fill="#EEF4FF" stroke="#14243A" stroke-width="1.6"/>
+                <path d="M8 23c0 3.3 8 6 18 6s18-2.7 18-6" fill="none" stroke="#2855C5" stroke-width="1.2"/>
+                <line x1="48" y1="24" x2="112" y2="24" stroke="#C2D0E3" stroke-width="2"/>
+                <line class="db-sync-pulse" x1="48" y1="24" x2="112" y2="24"/>
+                <rect x="116" y="10" width="40" height="28" rx="6" fill="#14243A" stroke="#39B8D5" stroke-width="1.5"/>
+                <text x="136" y="27" text-anchor="middle" fill="#DCEBFA" font-family="JetBrains Mono,monospace" font-size="8">SYNC</text>
+              </svg>
+              <div style="min-width:0;flex:1 1 200px;">
+                <div class="mono text-xs fw-700 text-royal">LOCAL SCHEDULE SYNC (DEMO SCHEMA)</div>
+                <div class="text-xs text-muted">Venues, conflicts, and capacities sync across Marketplace & Calendar inside browser <code>localStorage</code> (no external DB).</div>
+              </div>
+            </div>
             <div class="notice-banner notice-banner--amber mb-3">
               ${icon('info', 18)}
               <div><strong>Demo Venue Scheduling Data:</strong> Official campus venue names are shown below. Unknown details such as capacity and availability remain editable by authorized demo roles (Principal, HOD, Admin) until officially confirmed.</div>
@@ -1092,6 +1312,8 @@ window.CSHub = window.CSHub || {};
     const D = window.CSHub.DATA;
     const q = ui.projSearch.trim().toLowerCase();
     const filtered = s.projects.filter((p) => {
+      if (ui.projDomain !== 'All' && (p.domain || 'Computer Science') !== ui.projDomain) return false;
+      if (ui.projIdeaOnly && !p.isSampleIdea) return false;
       if (ui.projCat !== 'All' && p.category !== ui.projCat) return false;
       if (ui.projStatus !== 'All' && p.status !== ui.projStatus) return false;
       if (q && !`${p.title} ${p.shortDesc} ${p.category} ${(p.stack || []).join(' ')} ${p.course}`.toLowerCase().includes(q)) return false;
@@ -1115,6 +1337,35 @@ window.CSHub = window.CSHub || {};
 
       <section class="section-light">
         <div class="container">
+          <div class="git-card mb-3">
+            <div class="flex-between mb-2" style="gap:0.75rem;flex-wrap:wrap;">
+              <div>
+                <span class="mono text-xs fw-700 text-royal">DEVELOPER ACTIVITY (DEMO CONTRIBUTION PATTERN)</span>
+                <div class="text-xs text-muted">Tracking ${s.projects.length} showcase projects • ${s.projects.filter((p) => p.featured).length} featured on Wall • Git branch → review → showcase</div>
+              </div>
+              <svg width="118" height="28" viewBox="0 0 118 28" aria-hidden="true">
+                <line x1="10" y1="14" x2="108" y2="14" stroke="#2855C5" stroke-width="2"/>
+                <path d="M36 14 C48 14, 52 5, 68 5 C84 5, 86 14, 96 14" fill="none" stroke="#39B8D5" stroke-width="2"/>
+                <circle cx="14" cy="14" r="4" fill="#14243A"/>
+                <circle cx="36" cy="14" r="4" fill="#2855C5"/>
+                <circle cx="68" cy="5" r="4" fill="#39B8D5"/>
+                <circle cx="96" cy="14" r="4.5" fill="#25836A"/>
+              </svg>
+            </div>
+            <div class="git-grid" aria-label="Sample Git commit activity grid">
+              ${Array.from({ length: 42 }, (_, idx) => {
+                const lvl = ((idx * 7 + s.projects.length * 3) % 5);
+                return `<span class="git-cell ${lvl > 0 ? `git-cell--${lvl}` : ''}"></span>`;
+              }).join('')}
+            </div>
+          </div>
+          <div class="pill-group mb-3" role="group" aria-label="Filter projects by academic domain">
+            ${['All', 'Computer Science', 'Mathematics', 'Electronics', 'Interdisciplinary'].map((dom) => {
+              const cnt = dom === 'All' ? s.projects.length : s.projects.filter((p) => (p.domain || 'Computer Science') === dom).length;
+              return `<button type="button" class="pill-btn ${ui.projDomain === dom ? 'is-active' : ''}" data-proj-domain="${esc(dom)}">${esc(dom === 'All' ? 'All Domains' : dom)} (${cnt})</button>`;
+            }).join('')}
+            <label class="checkbox-row" style="margin-left:auto;"><input id="proj-idea-only" type="checkbox" ${ui.projIdeaOnly ? 'checked' : ''}> Sample Ideas Only</label>
+          </div>
           <div class="filter-panel">
             <div class="filter-row">
               <div class="search-box">
@@ -1161,6 +1412,9 @@ window.CSHub = window.CSHub || {};
 
       <section class="section-white">
         <div class="container">
+          <div class="wall-flow-bar mb-3" aria-label="Connected innovation pipeline">
+            ${['Idea', 'Team', 'Prototype', 'Mentor Review', 'Showcase'].map((st, idx, arr) => `<span class="wall-flow-step">${st}</span>${idx < arr.length - 1 ? '<span style="color:#39B8D5;font-family:var(--font-mono);font-size:0.75rem;">→</span>' : ''}`).join('')}
+          </div>
           <div class="notice-banner mb-4">
             ${icon('info', 18)}
             <div><strong>Demonstration Showcase:</strong> All project cards below are sample student entries demonstrating how verified Technofest 2026–27 innovations will be curated.</div>
@@ -1198,7 +1452,7 @@ window.CSHub = window.CSHub || {};
             <button type="button" class="btn btn-primary btn-sm" id="qa-ask-btn">${icon('plus', 15)} Ask Question</button>
           </div>
         </div>
-        <div style="display:flex;flex-direction:column;gap:0.95rem;">
+        <div class="stagger-grid" style="display:flex;flex-direction:column;gap:0.95rem;">
           ${threads.map((t) => {
             const upvoted = s.upvotedDiscussions.includes(t.id);
             const saved = s.savedDiscussions.includes(t.id);
@@ -1217,6 +1471,10 @@ window.CSHub = window.CSHub || {};
                   <button type="button" class="btn ${upvoted ? 'btn-soft' : 'btn-outline'} btn-xs" data-upvote-qa="${esc(t.id)}">${icon('thumbsUp', 13)} Upvote (${t.upvotes})</button>
                   <button type="button" class="btn btn-outline btn-xs" data-save-qa="${esc(t.id)}">${icon('bookmark', 13)} ${saved ? 'Saved' : 'Save'}</button>
                   <button type="button" class="btn btn-outline btn-xs" data-reply-qa="${esc(t.id)}">${icon('messageSquare', 13)} Reply (${(t.replies || []).length})</button>
+                  ${(t.isUserCreated || ['admin', 'hod', 'principal', 'faculty'].includes(s.session.role)) ? `
+                    <button type="button" class="btn btn-ghost btn-xs" data-edit-qa="${esc(t.id)}">${icon('edit', 13)} Edit</button>
+                    <button type="button" class="btn btn-danger-outline btn-xs" data-del-qa-pub="${esc(t.id)}">${icon('trash', 13)} Delete</button>
+                  ` : ''}
                 </div>
                 ${(t.replies || []).length ? `
                   <div style="display:flex;flex-direction:column;gap:0.5rem;border-top:1px solid var(--border-gray);padding-top:0.8rem;">
@@ -1298,18 +1556,33 @@ window.CSHub = window.CSHub || {};
         </div>
       `;
     } else if (ui.commTab === 'opportunities') {
-      const opps = s.opportunities.filter((o) => ui.oppCat === 'All' || o.category === ui.oppCat);
+      const oq = (ui.oppSearch || '').trim().toLowerCase();
+      const opps = s.opportunities.filter((o) => {
+        if (ui.oppCat !== 'All' && o.category !== ui.oppCat) return false;
+        if (ui.oppSavedOnly && !s.savedOpportunities.includes(o.id)) return false;
+        if (oq && !`${o.title} ${o.category} ${o.organizer} ${o.eligibility} ${o.mode}`.toLowerCase().includes(oq)) return false;
+        return true;
+      });
       bodyHtml = `
         <div class="notice-banner notice-banner--amber mb-3">
           ${icon('alertTriangle', 18)}
           <div><strong>Honesty Check:</strong> No external application URLs or live deadlines are invented. Official portals will be linked only once verified by the Department of Computer Science.</div>
+        </div>
+        <div class="filter-panel">
+          <div class="filter-row">
+            <div class="search-box">
+              <span class="search-icon">${icon('search', 16)}</span>
+              <input id="opp-search" class="search-input" type="search" value="${esc(ui.oppSearch || '')}" placeholder="Search internships, hackathons, scholarships...">
+            </div>
+            <label class="checkbox-row"><input id="opp-saved-chk" type="checkbox" ${ui.oppSavedOnly ? 'checked' : ''}> Saved Only (${s.savedOpportunities.length})</label>
+          </div>
         </div>
         <div class="pill-group mb-3">
           <button type="button" class="pill-btn ${ui.oppCat === 'All' ? 'is-active' : ''}" data-opp-cat="All">All (${s.opportunities.length})</button>
           ${D.constants.opportunityCategories.map((c) => `<button type="button" class="pill-btn ${ui.oppCat === c ? 'is-active' : ''}" data-opp-cat="${esc(c)}">${esc(c)}</button>`).join('')}
         </div>
         <div class="grid-3">
-          ${opps.map((o) => {
+          ${opps.length ? opps.map((o) => {
             const url = safeUrl(o.officialUrl);
             const saved = s.savedOpportunities.includes(o.id);
             return `
@@ -1322,12 +1595,15 @@ window.CSHub = window.CSHub || {};
                 <p class="text-xs text-muted mb-2"><strong>Organizer:</strong> ${esc(o.organizer)}<br><strong>Eligibility:</strong> ${esc(o.eligibility)}<br><strong>Deadline:</strong> ${esc(o.deadline)}<br><strong>Mode:</strong> ${esc(o.mode)}</p>
                 <div class="mb-3"><span class="badge badge-amber">${esc(o.verification)}</span></div>
                 <div class="card-footer">
-                  <button type="button" class="btn btn-outline btn-xs" data-save-opp="${esc(o.id)}">${icon('bookmark', 13)} ${saved ? 'Saved' : 'Save'}</button>
+                  <div class="flex-row" style="gap:0.3rem;">
+                    <button type="button" class="btn btn-outline btn-xs" data-save-opp="${esc(o.id)}">${icon('bookmark', 13)} ${saved ? 'Saved' : 'Save'}</button>
+                    <button type="button" class="btn btn-soft btn-xs" data-opp-detail="${esc(o.id)}">Details</button>
+                  </div>
                   ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-xs">Official Link ${icon('externalLink', 12)}</a>` : '<span class="text-xs text-muted">URL Pending</span>'}
                 </div>
               </article>
             `;
-          }).join('')}
+          }).join('') : '<div class="empty-state" style="grid-column:1/-1;"><h3>No opportunities match your search</h3><p class="text-sm">Clear your search query or switch categories.</p></div>'}
         </div>
       `;
     } else if (ui.commTab === 'alumni') {
@@ -1466,6 +1742,7 @@ window.CSHub = window.CSHub || {};
     const s = store.getState();
     const q = ui.learnSearch.trim().toLowerCase();
     const resList = s.learningResources.filter((r) => {
+      if (ui.learnDomain !== 'All' && (r.domain || 'Computer Science') !== ui.learnDomain) return false;
       if (ui.learnSavedOnly && !s.savedResources.includes(r.id)) return false;
       if (ui.learnCat !== 'All' && r.category !== ui.learnCat && r.type !== ui.learnCat) return false;
       if (q && !`${r.title} ${r.desc} ${r.category} ${r.type}`.toLowerCase().includes(q)) return false;
@@ -1485,12 +1762,41 @@ window.CSHub = window.CSHub || {};
       </section>
       <section class="section-light">
         <div class="container">
+          ${(() => {
+            const savedCnt = (s.savedResources || []).length;
+            const totalRes = Math.max(1, (s.learningResources || []).length);
+            const pct = Math.min(100, Math.round((savedCnt / totalRes) * 100));
+            return `
+              <div class="card card-flat mb-3" style="padding:0.85rem 1rem;">
+                <div class="flex-between text-xs mb-1"><span class="fw-600">My Learning Progress (Saved Library • Demo)</span><span class="mono text-royal">${savedCnt}/${s.learningResources.length} (${pct}%)</span></div>
+                <div class="progress-track"><div class="progress-fill progress-fill--green" style="width:${pct}%;"></div></div>
+              </div>
+            `;
+          })()}
           <div class="tabs-bar">
             <button type="button" class="tab-btn ${ui.learnTab === 'recorded' ? 'is-active' : ''}" data-learn-tab="recorded">${icon('play', 15)} Recorded Library (${s.learningResources.length})</button>
             <button type="button" class="tab-btn ${ui.learnTab === 'live' ? 'is-active' : ''}" data-learn-tab="live">${icon('radio', 15)} Live Sessions (${s.liveSessions.length})</button>
           </div>
 
           ${ui.learnTab === 'recorded' ? `
+            ${(() => {
+              const recent = (s.recentlyViewedResources || []).map((id) => s.learningResources.find((r) => r.id === id)).filter(Boolean);
+              if (!recent.length) return '';
+              return `
+                <div class="card card-flat mb-3" style="padding:0.75rem 1rem;">
+                  <div class="flex-between mb-1"><span class="mono text-xs fw-700 text-royal">RECENTLY VIEWED (${recent.length})</span></div>
+                  <div class="flex-row" style="gap:0.4rem;">
+                    ${recent.map((rc) => `<button type="button" class="pill-btn" data-open-resource="${esc(rc.id)}">${icon('clock', 12)} ${esc(rc.title)}</button>`).join('')}
+                  </div>
+                </div>
+              `;
+            })()}
+            <div class="pill-group mb-3" role="group" aria-label="Filter learning resources by domain">
+              ${['All', 'Computer Science', 'Mathematics', 'Electronics'].map((dom) => {
+                const cnt = dom === 'All' ? s.learningResources.length : s.learningResources.filter((r) => (r.domain || 'Computer Science') === dom).length;
+                return `<button type="button" class="pill-btn ${ui.learnDomain === dom ? 'is-active' : ''}" data-learn-domain="${esc(dom)}">${esc(dom === 'All' ? 'All Domains' : dom)} (${cnt})</button>`;
+              }).join('')}
+            </div>
             <div class="filter-panel">
               <div class="filter-row">
                 <div class="search-box">
@@ -1506,19 +1812,27 @@ window.CSHub = window.CSHub || {};
             </div>
             <div class="grid-3">
               ${resList.map((r) => `
-                <article class="card card-interactive">
-                  <div class="card-media">
-                    <img src="${esc(r.thumbnail || 'assets/images/cs-innovation-lab.jpg')}" alt="${esc(r.title)}" loading="lazy">
+                <article class="card card-interactive tilt-3d">
+                  <div class="card-media card-media--svg">
+                    ${window.CSHub.visuals
+                      ? window.CSHub.visuals.topicIllustration(r.visualKey || r.category, r.title)
+                      : `<img src="${esc(r.thumbnail || 'assets/images/cs-innovation-lab.jpg')}" alt="${esc(r.title)}" loading="lazy" decoding="async">`}
                     <span class="card-media-tag">${esc(r.type)}</span>
                   </div>
                   <div class="card-top">
-                    <span class="badge badge-sky">${esc(r.category)}</span>
+                    <div class="flex-row" style="gap:0.35rem;">
+                      ${window.CSHub.visuals ? window.CSHub.visuals.domainBadgeHtml(r.domain || 'Computer Science') : ''}
+                      <span class="badge badge-sky">${esc(r.category)}</span>
+                    </div>
                     <span class="text-xs text-muted">${esc(r.duration)}</span>
                   </div>
                   <h3 class="card-title">${esc(r.title)}</h3>
                   <p class="card-desc">${esc(r.desc)}</p>
                   <div class="card-footer">
-                    <span class="badge badge-demo">${r.youtubeUrl ? 'YouTube Ready' : 'Slot Ready'}</span>
+                    <div class="flex-row" style="gap:0.35rem;">
+                      <button type="button" class="btn ${s.savedResources.includes(r.id) ? 'btn-soft' : 'btn-outline'} btn-xs" data-toggle-save-res="${esc(r.id)}">${icon('bookmark', 12)} ${s.savedResources.includes(r.id) ? 'Saved' : 'Save'}</button>
+                      <span class="badge badge-demo">${r.youtubeUrl ? 'YouTube Ready' : 'Slot Ready'}</span>
+                    </div>
                     <button type="button" class="btn btn-primary btn-xs" data-open-resource="${esc(r.id)}">${icon('play', 12)} Open</button>
                   </div>
                 </article>
@@ -1819,6 +2133,7 @@ window.CSHub = window.CSHub || {};
     if (aiForm) {
       const syncAndRun = () => {
         ui.aiPrefs.query = root.querySelector('#ai-query-input').value;
+        ui.aiPrefs.domain = root.querySelector('#ai-domain') ? root.querySelector('#ai-domain').value : 'All';
         ui.aiPrefs.course = root.querySelector('#ai-course').value;
         ui.aiPrefs.careerGoal = root.querySelector('#ai-goal').value;
         ui.aiPrefs.budget = root.querySelector('#ai-budget').value;
@@ -1833,7 +2148,7 @@ window.CSHub = window.CSHub || {};
       aiForm.addEventListener('submit', (e) => { e.preventDefault(); syncAndRun(); });
       aiForm.querySelectorAll('select').forEach((sel) => sel.addEventListener('change', syncAndRun));
       root.querySelector('#ai-reset-btn').addEventListener('click', () => {
-        ui.aiPrefs = { query: '', course: '', skills: '', interests: '', careerGoal: '', budget: 'auto', mode: 'Any', level: 'Any', duration: 'any', certificate: 'any' };
+        ui.aiPrefs = { query: '', domain: 'All', course: '', skills: '', interests: '', careerGoal: '', budget: 'auto', mode: 'Any', level: 'Any', duration: 'any', certificate: 'any' };
         rerender();
       });
     }
@@ -1847,8 +2162,18 @@ window.CSHub = window.CSHub || {};
       });
     });
 
+    // Home Domain Discovery CTAs
+    root.querySelectorAll('[data-explore-domain]').forEach((b) => {
+      b.addEventListener('click', () => {
+        ui.wsDomain = b.dataset.exploreDomain;
+        ui.wsTab = 'catalog';
+        window.CSHub.app.navigate('workshops');
+      });
+    });
+
     // Workshops controls
     root.querySelectorAll('[data-ws-tab]').forEach((b) => b.addEventListener('click', () => { ui.wsTab = b.dataset.wsTab; rerender(); }));
+    root.querySelectorAll('[data-ws-domain]').forEach((b) => b.addEventListener('click', () => { ui.wsDomain = b.dataset.wsDomain; rerender(); }));
     root.querySelectorAll('[data-sched-day]').forEach((b) => b.addEventListener('click', () => { ui.scheduleDay = b.dataset.schedDay; rerender(); }));
     root.querySelectorAll('[data-ws-pay]').forEach((b) => b.addEventListener('click', () => { ui.wsPay = b.dataset.wsPay; rerender(); }));
     root.querySelectorAll('[data-ws-mode]').forEach((b) => b.addEventListener('click', () => { ui.wsMode = b.dataset.wsMode; rerender(); }));
@@ -1859,7 +2184,7 @@ window.CSHub = window.CSHub || {};
       if (el) el.addEventListener('change', (e) => { ui[key] = e.target.value; rerender(); });
     });
     const resetWs = () => {
-      ui.wsSearch = ''; ui.wsCat = 'All'; ui.wsPay = 'all'; ui.wsMaxPrice = 'any'; ui.wsMode = 'all'; ui.wsLevel = 'all'; ui.wsDuration = 'all'; ui.wsCert = 'all'; ui.wsEligibility = 'all'; ui.wsLang = 'all'; ui.wsVenue = 'all'; ui.wsStatus = 'all'; ui.wsSort = 'default';
+      ui.wsSearch = ''; ui.wsDomain = 'All'; ui.wsCat = 'All'; ui.wsPay = 'all'; ui.wsMaxPrice = 'any'; ui.wsMode = 'all'; ui.wsLevel = 'all'; ui.wsDuration = 'all'; ui.wsCert = 'all'; ui.wsEligibility = 'all'; ui.wsLang = 'all'; ui.wsVenue = 'all'; ui.wsStatus = 'all'; ui.wsSort = 'default';
       rerender();
     };
     root.querySelectorAll('[data-filter-by-venue]').forEach((b) => {
@@ -1884,6 +2209,9 @@ window.CSHub = window.CSHub || {};
     if (pCat) pCat.addEventListener('change', (e) => { ui.projCat = e.target.value; rerender(); });
     const pSt = root.querySelector('#proj-status');
     if (pSt) pSt.addEventListener('change', (e) => { ui.projStatus = e.target.value; rerender(); });
+    root.querySelectorAll('[data-proj-domain]').forEach((b) => b.addEventListener('click', () => { ui.projDomain = b.dataset.projDomain; rerender(); }));
+    const pIdeaOnly = root.querySelector('#proj-idea-only');
+    if (pIdeaOnly) pIdeaOnly.addEventListener('change', (e) => { ui.projIdeaOnly = e.target.checked; rerender(); });
     const subProj = root.querySelector('#btn-submit-project') || root.querySelector('#wall-submit-proj');
     if (subProj) subProj.addEventListener('click', () => modals.openProjectSubmitModal());
 
@@ -1957,6 +2285,58 @@ window.CSHub = window.CSHub || {};
         rerender();
       });
     });
+    root.querySelectorAll('[data-edit-qa]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const d = store.getState().discussions.find((x) => x.id === b.dataset.editQa);
+        if (!d) return;
+        openModal({
+          title: 'Edit Community Post (Demo)',
+          size: 'sm',
+          bodyHtml: `
+            <form id="qa-edit-form" class="form-grid">
+              <div class="form-group form-full"><label class="form-label" for="qe-title">Title</label><input id="qe-title" class="form-control" value="${esc(d.title)}" required></div>
+              <div class="form-group form-full"><label class="form-label" for="qe-cat">Category</label><select id="qe-cat" class="form-control">${window.CSHub.DATA.constants.qaCategories.map((c) => `<option ${d.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+              <div class="form-group form-full"><label class="form-label" for="qe-body">Details</label><textarea id="qe-body" class="form-control" required>${esc(d.body)}</textarea></div>
+              <div class="form-full flex-row" style="justify-content:flex-end;">
+                <button type="button" class="btn btn-outline btn-sm" data-close-modal>Cancel</button>
+                <button type="submit" class="btn btn-primary btn-sm">Save Post</button>
+              </div>
+            </form>
+          `,
+          onMount(body) {
+            body.querySelector('#qa-edit-form').addEventListener('submit', (e) => {
+              e.preventDefault();
+              const title = body.querySelector('#qe-title').value.trim();
+              const text = body.querySelector('#qe-body').value.trim();
+              if (title.length < 5 || text.length < 6) return toast('Enter a valid title and details.', 'warning');
+              d.title = title;
+              d.body = text;
+              d.category = body.querySelector('#qe-cat').value;
+              store.save();
+              toast('Post updated locally.', 'success');
+              closeModal();
+              rerender();
+            });
+          }
+        });
+      });
+    });
+    root.querySelectorAll('[data-del-qa-pub]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const s = store.getState();
+        const d = s.discussions.find((x) => x.id === b.dataset.delQaPub);
+        if (!d) return;
+        window.CSHub.utils.confirmAction('Delete Community Post?', `Remove "${d.title}" from this browser's demo forum?`, () => {
+          s.discussions = s.discussions.filter((x) => x.id !== d.id);
+          s.savedDiscussions = s.savedDiscussions.filter((id) => id !== d.id);
+          s.upvotedDiscussions = s.upvotedDiscussions.filter((id) => id !== d.id);
+          store.save();
+          if (window.CSHub.engine) window.CSHub.engine.checkAchievementsAndScore('Removed discussion post');
+          toast('Post deleted locally.', 'info');
+          rerender();
+        }, 'Delete Post', true);
+      });
+    });
     root.querySelectorAll('[data-reply-qa]').forEach((b) => {
       b.addEventListener('click', () => {
         const d = store.getState().discussions.find((x) => x.id === b.dataset.replyQa);
@@ -2020,6 +2400,28 @@ window.CSHub = window.CSHub || {};
 
     // Opportunities, Alumni, Problem Bank, Guests
     root.querySelectorAll('[data-opp-cat]').forEach((b) => b.addEventListener('click', () => { ui.oppCat = b.dataset.oppCat; rerender(); }));
+    const oppSearch = root.querySelector('#opp-search');
+    if (oppSearch) oppSearch.addEventListener('input', (e) => { ui.oppSearch = e.target.value; rerender(true, '#opp-search'); });
+    const oppSavedChk = root.querySelector('#opp-saved-chk');
+    if (oppSavedChk) oppSavedChk.addEventListener('change', (e) => { ui.oppSavedOnly = e.target.checked; rerender(); });
+    root.querySelectorAll('[data-opp-detail]').forEach((b) => b.addEventListener('click', () => {
+      const o = store.getState().opportunities.find((x) => x.id === b.dataset.oppDetail);
+      if (!o) return;
+      const url = safeUrl(o.officialUrl);
+      openModal({
+        title: o.title,
+        subtitle: `${o.category} • ${o.mode} • ${o.fee}`,
+        size: 'sm',
+        bodyHtml: `
+          <p class="text-sm mb-2"><strong>Organizer:</strong> ${esc(o.organizer)}<br><strong>Eligibility:</strong> ${esc(o.eligibility)}<br><strong>Deadline:</strong> ${esc(o.deadline)}</p>
+          <div class="notice-banner notice-banner--amber mb-3">${icon('alertTriangle', 16)}<div><strong>Verification Status:</strong> ${esc(o.verification)}. External URLs and dates are not invented inside this demo prototype.</div></div>
+          <div class="flex-row" style="justify-content:flex-end;">
+            ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Open Official Link</a>` : ''}
+            <button type="button" class="btn btn-outline btn-sm" data-close-modal>Close</button>
+          </div>
+        `
+      });
+    }));
     root.querySelectorAll('[data-save-opp]').forEach((b) => b.addEventListener('click', () => {
       const added = store.toggleInArray('savedOpportunities', b.dataset.saveOpp);
       toast(added ? 'Opportunity saved locally.' : 'Removed from saved opportunities.', 'info');
@@ -2126,12 +2528,20 @@ window.CSHub = window.CSHub || {};
 
     // Learning Hub & Live Sessions
     root.querySelectorAll('[data-learn-tab]').forEach((b) => b.addEventListener('click', () => { ui.learnTab = b.dataset.learnTab; rerender(); }));
+    root.querySelectorAll('[data-learn-domain]').forEach((b) => b.addEventListener('click', () => { ui.learnDomain = b.dataset.learnDomain; rerender(); }));
     const lSearch = root.querySelector('#learn-search');
     if (lSearch) lSearch.addEventListener('input', (e) => { ui.learnSearch = e.target.value; rerender(true, '#learn-search'); });
     const lCat = root.querySelector('#learn-cat');
     if (lCat) lCat.addEventListener('change', (e) => { ui.learnCat = e.target.value; rerender(); });
     const lSaved = root.querySelector('#learn-saved-chk');
     if (lSaved) lSaved.addEventListener('change', (e) => { ui.learnSavedOnly = e.target.checked; rerender(); });
+    root.querySelectorAll('[data-toggle-save-res]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const added = store.toggleInArray('savedResources', b.dataset.toggleSaveRes);
+        toast(added ? 'Resource saved — Learning Progress updated!' : 'Removed from saved resources.', 'info');
+        rerender();
+      });
+    });
     root.querySelectorAll('[data-live-status]').forEach((b) => b.addEventListener('click', () => { ui.liveStatus = b.dataset.liveStatus; rerender(); }));
     root.querySelectorAll('[data-copy-live]').forEach((b) => b.addEventListener('click', () => {
       const lv = store.getState().liveSessions.find((x) => x.id === b.dataset.copyLive);

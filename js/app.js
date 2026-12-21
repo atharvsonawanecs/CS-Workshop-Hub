@@ -317,6 +317,24 @@ window.CSHub = window.CSHub || {};
     document.getElementById('menu-toggle').addEventListener('click', () => toggleMobileDrawer(true));
     document.getElementById('drawer-close').addEventListener('click', () => toggleMobileDrawer(false));
 
+    // Interactive minimal footer terminal (real live store counts)
+    const fTermBtn = document.getElementById('footer-term-btn');
+    const fTermOut = document.getElementById('footer-term-out');
+    if (fTermBtn && fTermOut) {
+      let termStep = 0;
+      fTermBtn.addEventListener('click', () => {
+        termStep = (termStep + 1) % 3;
+        const s = store.getState();
+        const pubWs = window.CSHub.engine ? window.CSHub.engine.getPublishedWorkshops(false).length : s.workshops.length;
+        const lines = [
+          'cshub --status &nbsp; [ok] static-frontend • local-demo • ready',
+          `cshub --stats &nbsp; ${pubWs} published workshops • ${s.projects.length} projects • ${(s.challenges || []).length} challenges • ${s.venues.length} venues`,
+          'cshub --help &nbsp; try Cmd/Ctrl+K search • localStorage demo only (no backend)'
+        ];
+        fTermOut.innerHTML = `<span style="color:#39B8D5;">$</span> ${lines[termStep]}<span class="footer-term-caret" aria-hidden="true"></span>`;
+      });
+    }
+
     // rAF-throttled scroll effects (prevents mobile scroll jank)
     const header = document.getElementById('site-header');
     const btt = document.getElementById('back-to-top');
