@@ -25,6 +25,7 @@
 | Cross-Module Workflow 5 (Challenge Arena) | **Passed** | Node VM runtime | Submission + Winner → Passport & Leaderboard (`+400 pts` exact) |
 | Hardware Capability Tiering Matrix (10 profiles) | **Passed** | Node VM simulation | Windows, Intel Mac, Apple Silicon Safari, Budget Laptop, Software GPU, Android, iPhone, iPad, Save-Data, Reduced Motion |
 | WebGL Probe Context Release & Modal Reflow | **Passed** | Node VM check | `WEBGL_lose_context` called; `void backdrop.offsetWidth` before `.is-open` |
+| Computer Science Motion Suite (IDE, Algorithms, Neural Net, Cyber Shield) | **Passed** | Node VM runtime | Zero WebGL contexts, zero Three.js downloads, exact Python `innovate()` output, 10 viewports (`320px–1920px`) + reduced-motion verified |
 | Live Browser Rendering & Visual QA (`320px–1920px`) | **Not Tested** | — | No automated browser available in environment |
 | Real Hardware FPS / Touch / GPU Profiling | **Not Tested** | — | Requires physical Chrome / Edge / Firefox / Safari / Android / iPhone / iPad |
 | Live Online CDN Load (Three.js, GSAP, Fonts) | **Not Tested** | — | Sandbox has no network access |
@@ -34,9 +35,9 @@
 ## 2. Manual Browser Verification Checklist (Post-Deploy)
 
 Before final competition demo or grading, verify live in a browser (`http://127.0.0.1:8765/` locally, then on GitHub Pages):
-- [ ] Hard-refresh (`Cmd/Ctrl + Shift + R`) and confirm DevTools **Application → Service Workers** activates `cs-workshop-hub-v4`.
+- [ ] Hard-refresh (`Cmd/Ctrl + Shift + R`) and confirm DevTools **Application → Service Workers** activates `cs-workshop-hub-v5`.
 - [ ] Confirm DevTools **Console** has zero runtime errors and Google Fonts load cleanly.
-- [ ] Confirm `#hero-engine-badge` shows `Three.js WebGL • Drag to Rotate` on desktop (or `Canvas 3D` fallback offline/mobile), and drag-to-rotate works smoothly.
+- [ ] Confirm the **Live Coding Hero IDE** (`innovate.py` / `matcher.js` / `campus.sql`), `Run` terminal button, **Algorithm Visualizer** (Bubble Sort / Binary Tree / Graph BFS), **AI Neural Network**, and **Cybersecurity Shield** work smoothly on desktop and mobile (`320px–1920px`).
 - [ ] Test resizing across `1920px`, `1440px`, `1366px`, `1024px`, `768px`, `430px`, `390px`, `360px`, and `320px` — check zero horizontal overflow, orbital rings unclipped, and mobile bottom 5-tab bar clear of footer/compare dock.
 - [ ] Walk through Faculty Create Workshop → HOD Review Comment → Principal Approve & Publish → Student Register → QR Demo Check-in → Certificate Center → Leaderboard → Reset Demo Data.
 - [ ] Toggle DevTools **Network → Offline** and reload under `/CS-Workshop-Hub/` to verify offline fallback.

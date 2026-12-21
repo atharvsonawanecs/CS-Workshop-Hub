@@ -184,6 +184,120 @@ window.CSHub = window.CSHub || {};
     `;
   }
 
+  function neuralNetworkSvgHtml() {
+    return `
+      <div class="nn-card mt-3" aria-label="Rule-based scoring pipeline diagram">
+        <div class="flex-between mb-1">
+          <span class="mono text-xs" style="color:var(--cyan-accent);">RULE-BASED SCORING FLOW</span>
+          <span class="badge badge-demo" style="background:rgba(57,184,213,0.14);color:#DCEBFA;border-color:rgba(57,184,213,0.4);">No External LLM</span>
+        </div>
+        <svg class="nn-svg" viewBox="0 0 360 132" role="img" aria-label="Connected input nodes flowing through rule weights to match score">
+          <!-- Static edges -->
+          <path class="nn-edge" d="M52 24 C115 24, 125 36, 180 36 M52 54 C115 54, 125 36, 180 36 M52 54 C115 54, 125 68, 180 68 M52 84 C115 84, 125 68, 180 68 M52 84 C115 84, 125 100, 180 100 M52 110 C115 110, 125 100, 180 100 M180 36 C235 36, 250 68, 308 68 M180 68 L308 68 M180 100 C235 100, 250 68, 308 68"/>
+          <!-- Animated signal pulses -->
+          <path class="nn-edge-pulse" d="M52 24 C115 24, 125 36, 180 36 C235 36, 250 68, 308 68"/>
+          <path class="nn-edge-pulse" style="animation-delay:-0.9s;" d="M52 54 C115 54, 125 68, 180 68 L308 68"/>
+          <path class="nn-edge-pulse" style="animation-delay:-1.7s;" d="M52 110 C115 110, 125 100, 180 100 C235 100, 250 68, 308 68"/>
+          <!-- Input layer -->
+          <circle cx="52" cy="24" r="7" fill="#2855C5" stroke="#DCEBFA" stroke-width="1.5"/><text class="nn-node-lbl" x="22" y="27">Course</text>
+          <circle cx="52" cy="54" r="7" fill="#2855C5" stroke="#DCEBFA" stroke-width="1.5"/><text class="nn-node-lbl" x="22" y="57">Skills</text>
+          <circle cx="52" cy="84" r="7" fill="#2855C5" stroke="#DCEBFA" stroke-width="1.5"/><text class="nn-node-lbl" x="22" y="87">Budget</text>
+          <circle cx="52" cy="110" r="7" fill="#2855C5" stroke="#DCEBFA" stroke-width="1.5"/><text class="nn-node-lbl" x="22" y="113">Mode</text>
+          <!-- Hidden rule layer -->
+          <circle cx="180" cy="36" r="9" fill="#1B304D" stroke="#39B8D5" stroke-width="2"/><text class="nn-node-lbl" x="180" y="18">Topic Wt</text>
+          <circle cx="180" cy="68" r="9" fill="#1B304D" stroke="#39B8D5" stroke-width="2"/><text class="nn-node-lbl" x="180" y="88">Fit Rules</text>
+          <circle cx="180" cy="100" r="9" fill="#1B304D" stroke="#39B8D5" stroke-width="2"/><text class="nn-node-lbl" x="180" y="121">Eligibility</text>
+          <!-- Output score -->
+          <circle cx="308" cy="68" r="14" fill="#25836A" stroke="#DCEBFA" stroke-width="2"/>
+          <text x="308" y="71" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono,monospace" font-size="9" font-weight="700">%</text>
+          <text class="nn-node-lbl" x="308" y="96">Match Score</text>
+        </svg>
+      </div>
+    `;
+  }
+
+  function algoVisualizerHtml() {
+    return `
+      <section class="section-light anim-reveal">
+        <div class="container">
+          <div class="section-header-split">
+            <div>
+              <span class="eyebrow">${icon('code', 12)} Computer Science Foundations</span>
+              <h2 class="section-title">Interactive Algorithms & Data Structures</h2>
+              <p class="section-lead">Explore sorting, binary tree traversal, and graph search right inside the hub — built with lightweight SVG & CSS (mobile-friendly, zero heavy 3D).</p>
+            </div>
+          </div>
+          <div id="cs-algo-visualizer" class="algo-card">
+            <div class="flex-between mb-3" style="gap:0.75rem;flex-wrap:wrap;">
+              <div class="segmented" role="tablist" aria-label="Algorithm visualizations">
+                <button type="button" class="seg-btn is-active" role="tab" aria-selected="true" data-algo-tab="sort">Bubble Sort</button>
+                <button type="button" class="seg-btn" role="tab" aria-selected="false" data-algo-tab="bst">Binary Tree</button>
+                <button type="button" class="seg-btn" role="tab" aria-selected="false" data-algo-tab="graph">Graph BFS</button>
+              </div>
+              <span class="badge badge-demo">Pure CSS / SVG • Zero WebGL</span>
+            </div>
+
+            <div data-algo-pane="sort">
+              <div id="algo-sort-bars" class="sort-stage mb-2" aria-label="Bubble sort bar chart"></div>
+              <div class="flex-between" style="gap:0.6rem;flex-wrap:wrap;">
+                <span id="algo-sort-status" class="mono text-xs text-muted">Ready — press Play or Step</span>
+                <div class="flex-row">
+                  <button type="button" class="btn btn-primary btn-xs" id="algo-sort-play">Play Sort</button>
+                  <button type="button" class="btn btn-outline btn-xs" id="algo-sort-step">Step</button>
+                  <button type="button" class="btn btn-ghost btn-xs" id="algo-sort-shuffle">Shuffle</button>
+                </div>
+              </div>
+            </div>
+
+            <div data-algo-pane="bst" hidden>
+              <svg class="algo-svg mb-2" viewBox="0 0 420 190" role="img" aria-label="Binary Search Tree In-Order Traversal">
+                <line x1="210" y1="36" x2="115" y2="95" stroke="#C2D0E3" stroke-width="2"/>
+                <line x1="210" y1="36" x2="305" y2="95" stroke="#C2D0E3" stroke-width="2"/>
+                <line x1="115" y1="95" x2="65" y2="152" stroke="#C2D0E3" stroke-width="2"/>
+                <line x1="115" y1="95" x2="165" y2="152" stroke="#C2D0E3" stroke-width="2"/>
+                <line x1="305" y1="95" x2="255" y2="152" stroke="#C2D0E3" stroke-width="2"/>
+                <line x1="305" y1="95" x2="355" y2="152" stroke="#C2D0E3" stroke-width="2"/>
+                <g class="algo-node" data-bst-node="16"><circle cx="210" cy="36" r="18"/><text x="210" y="36">16</text></g>
+                <g class="algo-node" data-bst-node="8"><circle cx="115" cy="95" r="18"/><text x="115" y="95">8</text></g>
+                <g class="algo-node" data-bst-node="24"><circle cx="305" cy="95" r="18"/><text x="305" y="95">24</text></g>
+                <g class="algo-node" data-bst-node="4"><circle cx="65" cy="152" r="18"/><text x="65" y="152">4</text></g>
+                <g class="algo-node" data-bst-node="12"><circle cx="165" cy="152" r="18"/><text x="165" y="152">12</text></g>
+                <g class="algo-node" data-bst-node="20"><circle cx="255" cy="152" r="18"/><text x="255" y="152">20</text></g>
+                <g class="algo-node" data-bst-node="28"><circle cx="355" cy="152" r="18"/><text x="355" y="152">28</text></g>
+              </svg>
+              <div class="flex-between" style="gap:0.6rem;flex-wrap:wrap;">
+                <span id="algo-bst-out" class="mono text-xs text-muted">In-order: press Traverse</span>
+                <button type="button" class="btn btn-primary btn-xs" id="algo-bst-play">Traverse In-Order</button>
+              </div>
+            </div>
+
+            <div data-algo-pane="graph" hidden>
+              <svg class="algo-svg mb-2" viewBox="0 0 460 175" role="img" aria-label="Graph BFS shortest path">
+                <line class="graph-edge" data-g-edge="Discover-Learn" x1="56" y1="88" x2="146" y2="48"/>
+                <line class="graph-edge" x1="56" y1="88" x2="146" y2="128"/>
+                <line class="graph-edge" data-g-edge="Learn-Build" x1="146" y1="48" x2="246" y2="88"/>
+                <line class="graph-edge" x1="146" y1="128" x2="246" y2="88"/>
+                <line class="graph-edge" data-g-edge="Build-Review" x1="246" y1="88" x2="336" y2="52"/>
+                <line class="graph-edge" data-g-edge="Review-Innovate" x1="336" y1="52" x2="404" y2="88"/>
+                <line class="graph-edge" x1="246" y1="88" x2="404" y2="88"/>
+                <g class="algo-node" data-g-node="Discover"><circle cx="56" cy="88" r="26"/><text x="56" y="88" font-size="9">Discover</text></g>
+                <g class="algo-node" data-g-node="Learn"><circle cx="146" cy="48" r="23"/><text x="146" y="48" font-size="9">Learn</text></g>
+                <g class="algo-node" data-g-node="Connect"><circle cx="146" cy="128" r="23"/><text x="146" y="128" font-size="9">Connect</text></g>
+                <g class="algo-node" data-g-node="Build"><circle cx="246" cy="88" r="23"/><text x="246" y="88" font-size="9">Build</text></g>
+                <g class="algo-node" data-g-node="Review"><circle cx="336" cy="52" r="23"/><text x="336" y="52" font-size="9">Review</text></g>
+                <g class="algo-node" data-g-node="Innovate"><circle cx="404" cy="88" r="27"/><text x="404" y="88" font-size="9">Innovate</text></g>
+              </svg>
+              <div class="flex-between" style="gap:0.6rem;flex-wrap:wrap;">
+                <span id="algo-graph-out" class="mono text-xs text-muted">BFS Path: press Run Search</span>
+                <button type="button" class="btn btn-primary btn-xs" id="algo-graph-play">Run BFS Search</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
   /* ------------------------------------------------------------------------
      1. HOME — 12-Section Flagship Landing Page
      ------------------------------------------------------------------------ */
@@ -210,7 +324,7 @@ window.CSHub = window.CSHub || {};
             </div>
             <h1 class="hero-headline">Learn. Build. Innovate. <span>Together.</span></h1>
             <p class="hero-subtext">
-              Discover opportunities, develop technical skills, collaborate on projects and connect with the Computer Science community inside one interactive 3D-enhanced ecosystem.
+              Discover workshops, practice algorithms, collaborate on projects and connect with the Computer Science community inside one modern interactive academic workspace.
             </p>
             <div class="hero-cta-group">
               <button type="button" class="btn btn-primary" data-nav="workshops">${icon('layers', 16)} Explore Workshops</button>
@@ -227,14 +341,31 @@ window.CSHub = window.CSHub || {};
           </div>
 
           <div class="hero-visual">
-            <div class="hero-3d-stage" aria-label="Interactive 3D Innovation Universe">
-              <img class="hero-3d-fallback-img" src="assets/images/hero-ecosystem.jpg" alt="Abstract 3D geometric architecture representing the CS Workshop Hub ecosystem">
-              <canvas id="hero-3d-canvas" class="hero-3d-canvas" aria-label="Draggable 3D connected knowledge universe"></canvas>
-              <button type="button" class="hero-float-node hero-float-node--1" data-nav="ai-finder"><span class="hero-float-dot"></span> AI Finder</button>
-              <button type="button" class="hero-float-node hero-float-node--2" data-nav="innovation" data-subtab="arena"><span class="hero-float-dot" style="background:#25836A;"></span> Challenge Arena</button>
-              <button type="button" class="hero-float-node hero-float-node--3" data-nav="community" data-subtab="mentors"><span class="hero-float-dot" style="background:#DCEBFA;"></span> Mentor Connect</button>
-              <button type="button" class="hero-float-node hero-float-node--4" data-quick-demo="student"><span class="hero-float-dot"></span> Skill Passport</button>
-              <div class="hero-live-panel" aria-live="polite">
+            <div id="hero-cs-studio" class="cs-ide-shell" aria-label="Interactive Live Coding Studio">
+              <div class="cs-ide-chrome">
+                <div class="cs-ide-dots" aria-hidden="true">
+                  <span class="cs-ide-dot cs-ide-dot--r"></span>
+                  <span class="cs-ide-dot cs-ide-dot--y"></span>
+                  <span class="cs-ide-dot cs-ide-dot--g"></span>
+                </div>
+                <div class="cs-ide-tabs" role="tablist" aria-label="Code language tabs">
+                  <button type="button" class="cs-ide-tab is-active" role="tab" aria-selected="true" data-ide-lang="python">innovate.py</button>
+                  <button type="button" class="cs-ide-tab" role="tab" aria-selected="false" data-ide-lang="javascript">matcher.js</button>
+                  <button type="button" class="cs-ide-tab" role="tab" aria-selected="false" data-ide-lang="sql">campus.sql</button>
+                </div>
+                <button type="button" class="cs-ide-run" id="cs-ide-run" aria-label="Run simulated demo code">▶ Run</button>
+              </div>
+              <div id="cs-ide-code" class="cs-ide-body" aria-live="polite"></div>
+              <div id="cs-ide-terminal" class="cs-terminal" aria-live="polite"></div>
+              <div class="cs-lang-strip" aria-label="Core computer science domains">
+                <span class="cs-lang-pill">Python</span>
+                <span class="cs-lang-pill">JavaScript</span>
+                <span class="cs-lang-pill">AI / ML</span>
+                <span class="cs-lang-pill">DSA</span>
+                <span class="cs-lang-pill">SQL & Cloud</span>
+                <span class="cs-lang-pill">Cybersecurity</span>
+              </div>
+              <div class="cs-live-strip" aria-live="polite">
                 <div class="hero-live-kicker"><span class="live-pulse-dot" aria-hidden="true"></span> Live Activity Feed (Local Demo)</div>
                 <div id="hero-live-activity">
                   ${((s.activityLog && s.activityLog.length) ? s.activityLog.slice(0, 2) : s.announcements.slice(0, 2)).map((a) => `
@@ -245,7 +376,6 @@ window.CSHub = window.CSHub || {};
                   `).join('')}
                 </div>
               </div>
-              <span id="hero-engine-badge" class="hero-3d-caption">Canvas 3D • Drag to Rotate</span>
             </div>
             ${featuredWs ? `
               <aside class="featured-spotlight tilt-3d" aria-label="Featured workshop spotlight">
@@ -279,9 +409,25 @@ window.CSHub = window.CSHub || {};
               <p class="section-lead mb-3">
                 CS Workshop Hub brings together Principal <strong>Dr. Arun Gaikwad</strong>, HOD <strong>Prof. Shivaji Pansare</strong>, faculty, FY-to-PG students, guest speakers, industry mentors, and alumni of <strong>${esc(D.meta.institution)}</strong> into one connected academic environment.
               </p>
-              <div class="notice-banner notice-banner--amber">
+              <div class="notice-banner notice-banner--amber mb-3">
                 ${icon('shield', 18)}
                 <div><strong>Responsible Prototype Notice:</strong> This Technofest 2026–27 static frontend uses transparent local <strong>DEMO DATA</strong> and a <strong>DEMO LOGIN</strong> gateway. No real passwords, payments, emails, or external AI APIs are connected.</div>
+              </div>
+              <div class="cyber-card" aria-label="Cybersecurity and prototype hygiene">
+                <div class="cyber-shield-wrap" aria-hidden="true">
+                  ${icon('shieldCheck', 28)}
+                  <div class="cyber-scan-beam"></div>
+                </div>
+                <div style="min-width:0;flex:1 1 200px;">
+                  <div class="mono text-xs" style="color:var(--cyan-accent);font-weight:600;">SECURITY & PRIVACY HYGIENE</div>
+                  <div class="text-xs" style="color:#DCEBFA;margin-top:0.15rem;">Frontend sanitization & honest local-storage boundaries enforced.</div>
+                  <div class="cyber-blocks">
+                    <span class="cyber-block">XSS Escaped</span>
+                    <span class="cyber-block">HTTPS Links</span>
+                    <span class="cyber-block">0 Stored Passwords</span>
+                    <span class="cyber-block">0 API Keys</span>
+                  </div>
+                </div>
               </div>
             </div>
             <div class="card card-flat" style="padding:1rem;">
@@ -300,6 +446,9 @@ window.CSHub = window.CSHub || {};
         </div>
       </section>
 
+      <!-- 2b. Interactive Algorithms & Data Structures Visualizer -->
+      ${algoVisualizerHtml()}
+
       <!-- 3. AI Workshop Finder Preview -->
       <section class="section-sky anim-reveal">
         <div class="container">
@@ -310,6 +459,7 @@ window.CSHub = window.CSHub || {};
               <p class="section-lead mb-2">Find the Right Workshop. Build the Right Skills. Search in natural language by course, budget, mode, or career goal.</p>
               <p class="text-xs text-muted mb-3"><strong>Transparent Engine:</strong> Powered by a deterministic JavaScript rule-based scoring engine (no external AI API connected).</p>
               <button type="button" class="btn btn-navy btn-sm" data-nav="ai-finder">Open Full AI Workshop Finder ${icon('arrowRight', 15)}</button>
+              ${neuralNetworkSvgHtml()}
             </div>
             <div class="ai-prompt-box">
               <form id="home-ai-form" class="ai-input-bar">
@@ -619,6 +769,7 @@ window.CSHub = window.CSHub || {};
 
       <section class="section-light">
         <div class="container">
+          <div class="mb-3">${neuralNetworkSvgHtml()}</div>
           <div class="ai-prompt-box mb-4">
             <form id="ai-finder-form">
               <div class="ai-input-bar mb-2">

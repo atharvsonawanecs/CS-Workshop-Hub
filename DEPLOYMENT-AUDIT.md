@@ -43,8 +43,7 @@
 | Origin | Resource | Purpose | Offline Fallback |
 | :--- | :--- | :--- | :--- |
 | `fonts.googleapis.com` / `fonts.gstatic.com` | Inter, Space Grotesk, JetBrains Mono | Typography | System UI sans/mono fallback |
-| `cdn.jsdelivr.net` | `three@0.147.0/build/three.min.js` | Optional WebGL Hero (`high` tier desktop only) | Pure-JS Canvas 3D projection |
-| `cdn.jsdelivr.net` | `gsap@3.12.5/dist/gsap.min.js` + `ScrollTrigger.min.js` | Optional scroll parallax & staggered reveals | CSS + `IntersectionObserver` |
+| `cdn.jsdelivr.net` | `gsap@3.12.5/dist/gsap.min.js` + `ScrollTrigger.min.js` | Optional desktop-only scroll reveals (zero WebGL / Three.js) | CSS + `IntersectionObserver` |
 | `www.sangamnercollege.edu.in` | Official link only | Footer verification link | External user click |
 
 ---
@@ -55,7 +54,7 @@
 - `index.html` directly at repository root — zero wrapper folder, zero `__MACOSX` or `.DS_Store`.
 - All CSS, JS, image, icon, and manifest references are relative and **Linux case-sensitive verified** (`0` broken refs).
 - `manifest.webmanifest` uses `"start_url": "./index.html"` and `"scope": "./"`.
-- `sw.js` (`cs-workshop-hub-v4`) isolates fetches with `reqUrl.href.startsWith(self.registration.scope)` so sibling repos under the same `github.io` origin never collide, serves `./index.html` offline **only** for `navigate` requests, and returns `Response.error()` for missing sub-resources.
+- `sw.js` (`cs-workshop-hub-v5`) isolates fetches with `reqUrl.href.startsWith(self.registration.scope)` so sibling repos under the same `github.io` origin never collide, serves `./index.html` offline **only** for `navigate` requests, and returns `Response.error()` for missing sub-resources.
 - **Honest disclosure:** A PWA is installable where supported by browsers, but is not automatically a native Android/iOS app store binary.
 
 ---

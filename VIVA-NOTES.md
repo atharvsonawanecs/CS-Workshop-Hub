@@ -44,10 +44,12 @@ Academic and competition integrity: using real people's names requires strict re
 
 ---
 
-### Q11. How is the 3D Innovation Universe built — Three.js + Fallback?
-`js/experience-3d.js` uses a **progressive dual-engine design**:
-- **Primary (Online Desktop/Tablet):** Lazy-loads **Three.js r147** (WebGL) on a dedicated sibling `<canvas id="hero-webgl-canvas">` so there is zero `2d`/`webgl` context collision. Renders a faceted icosahedron core, wireframe shell, 3 tilted `TorusGeometry` orbital rings, Fibonacci-sphere knowledge nodes connected via `LineSegments`, and a `Points` particle field. Supports drag/inertia, mouse camera parallax, scroll-depth zoom, live event pulse boost, offscreen `IntersectionObserver` pausing, `webglcontextlost` recovery, and full GPU `.dispose()` cleanup on route exit.
-- **Instant Fallback (Offline / Mobile / Low-Power / Reduced Motion):** Runs pure-JavaScript HTML5 Canvas 3D projection (`scale = FOCAL / (FOCAL + z + offset)`) so the site **never breaks offline** during a college viva and runs fast on GitHub Pages.
+### Q11. Why did you replace generic 3D spheres with Computer Science-inspired CSS/SVG animations?
+Generic spinning spheres look decorative and drain GPU/battery on mobile devices. Instead, `js/experience-3d.js` and `css/motion-3d.css` deliver authentic Computer Science visuals with **zero WebGL contexts and zero Three.js CDN download**:
+- **Hero Live Coding IDE & Terminal:** Interactive `innovate.py` (`def innovate(): return "Build the Future"`), `matcher.js`, and `campus.sql` tabs with line-by-line reveal, blinking caret, and simulated `Run` output showing live `localStorage` workshop/project/challenge counts.
+- **Algorithm Visualizer:** Interactive Bubble Sort bars (Play/Pause/Step/Shuffle), Binary Search Tree In-Order SVG traversal, and Graph BFS shortest-path animation.
+- **AI Neural Network & Cybersecurity Shield:** Lightweight SVG signal-flow diagram (`Input → Rule Weights → Match Score`) on `#home` & `#ai-finder`, plus a corporate Cybersecurity Hygiene card reflecting real `esc()`, `safeUrl()`, zero-password, and local-demo enforcement.
+- **Mobile-first & Accessible:** Works identically from `320px` phones to `1920px` desktops, pauses offscreen via `IntersectionObserver`, and respects `prefers-reduced-motion`.
 
 ### Q12. How do GSAP ScrollTrigger, the Animation Manager & Command Palette work?
 - **GSAP 3.12.5 + ScrollTrigger:** Lazy-loaded when online on desktop/tablet to drive smooth hero parallax depth, scroll-triggered timeline entries, and staggered card grid reveals (killing stale triggers before route swaps). Falls back cleanly to CSS + `IntersectionObserver`.

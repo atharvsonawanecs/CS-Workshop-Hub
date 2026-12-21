@@ -1,13 +1,13 @@
 /* ==========================================================================
-   CS WORKSHOP HUB — THREE.JS WEBGL HERO, GSAP CONTEXT & RUNTIME FPS FALLBACK
-   Second-pass hardened lifecycle:
-   - Multi-signal capability tiering (cores, memory when exposed, saveData,
-     effectiveType, fine hover pointer, software WebGL renderer detection)
-   - Never penalizes Safari / Apple Silicon / Intel Macs for missing deviceMemory
-   - Live runtime FPS monitor downgrades Three.js → Canvas 3D if <26 FPS sustained
-   - Proper WebGL context-loss recovery (restarts Canvas 3D fallback loop!)
-   - Official gsap.context() + revert() + debounced ScrollTrigger.refresh()
-   - Zero duplicate rAF loops, zero stale listener leaks, zero orbital clipping
+   CS WORKSHOP HUB — MOBILE-FIRST COMPUTER SCIENCE MOTION ENGINE
+   Replaces generic 3D spheres & heavy WebGL with authentic, zero-dependency,
+   battery-friendly Computer Science interactive visualizations:
+   - Live Coding IDE & Executable Terminal (Python / JavaScript / SQL)
+   - Interactive Algorithm Visualizer (Sorting Bars, BST Traversal, Graph BFS)
+   - AI Neural Network Signal Flow (SVG + CSS, zero WebGL overhead)
+   - Cybersecurity Shield & Packet Flow (pure CSS/SVG)
+   - Selective desktop-only card tilt, scroll-triggered counters & reveals
+   - Automatic IntersectionObserver pause, visibilitychange pause, full cleanup
    ========================================================================== */
 
 window.CSHub = window.CSHub || {};
@@ -15,12 +15,11 @@ window.CSHub = window.CSHub || {};
 (function () {
   'use strict';
 
-  const THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js';
   const GSAP_CDN = 'https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js';
   const ST_CDN = 'https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js';
 
   const scriptCache = new Map();
-  let activeCleanup = null;
+  let activeCleanups = [];
   let activeViewToken = 0;
   let tiltBound = false;
   let motionPrefBound = false;
@@ -28,9 +27,7 @@ window.CSHub = window.CSHub || {};
   let counterObs = null;
   let gsapCtx = null;
   let refreshTimer = null;
-  let runtimeDowngraded = false;
-  let currentEngine = 'canvas'; // 'three' | 'canvas' | 'static'
-  let pulseBoost = 0;
+  let currentEngine = 'cs-svg-css';
 
   function prefersReducedMotion() {
     try {
@@ -48,597 +45,392 @@ window.CSHub = window.CSHub || {};
     }
   }
 
-  function isSaveDataOrSlowNet() {
-    try {
-      const conn = navigator && (navigator.connection || navigator.mozConnection || navigator.webkitConnection);
-      if (!conn) return false;
-      return Boolean(conn.saveData || conn.effectiveType === '2g' || conn.effectiveType === 'slow-2g');
-    } catch {
-      return false;
-    }
-  }
-
   function getHardwareSignals() {
     const cores = (navigator && typeof navigator.hardwareConcurrency === 'number') ? navigator.hardwareConcurrency : null;
     const mem = (navigator && typeof navigator.deviceMemory === 'number') ? navigator.deviceMemory : null;
     const fineHover = hasFineHoverPointer();
-    const saveData = isSaveDataOrSlowNet();
     const width = window.innerWidth || 1024;
+    let saveData = false;
+    try {
+      const conn = navigator && (navigator.connection || navigator.mozConnection || navigator.webkitConnection);
+      saveData = Boolean(conn && (conn.saveData || conn.effectiveType === '2g' || conn.effectiveType === 'slow-2g'));
+    } catch { /* ignore */ }
     return { cores, mem, fineHover, saveData, width };
   }
 
   function getQualityTier() {
     if (prefersReducedMotion()) return 'static';
-    if (runtimeDowngraded) return 'low';
     const sig = getHardwareSignals();
-    // Constrained hardware / network signals (does NOT rely solely on screen width!)
-    if (sig.saveData || (sig.cores !== null && sig.cores <= 2) || (sig.mem !== null && sig.mem <= 2)) {
-      return 'low';
-    }
-    // Coarse-pointer phones use lightweight Canvas 3D
-    if (!sig.fineHover && sig.width < 768) {
-      return 'low';
-    }
-    // Mid-range tablets / 4-GB RAM laptops (note: Safari omits deviceMemory so null is NOT penalized)
-    if (!sig.fineHover || (sig.mem !== null && sig.mem <= 4) || (sig.cores !== null && sig.cores <= 3)) {
-      return 'medium';
-    }
+    if (sig.saveData || (!sig.fineHover && sig.width < 768) || (sig.cores !== null && sig.cores <= 2)) return 'low';
+    if (!sig.fineHover || (sig.mem !== null && sig.mem <= 4)) return 'medium';
     return 'high';
   }
 
-  function isLowPowerDevice() {
-    const tier = getQualityTier();
-    return tier === 'low' || tier === 'medium' || tier === 'static';
-  }
-
-  function canUseWebGL() {
-    if (getQualityTier() !== 'high') return false;
-    try {
-      const test = document.createElement('canvas');
-      const gl = window.WebGLRenderingContext && (test.getContext('webgl2') || test.getContext('webgl'));
-      if (!gl) return false;
-      // Reject known CPU software rasterizers (keep smooth Canvas 3D instead!)
-      let softwareRenderer = false;
-      try {
-        const dbg = gl.getExtension && gl.getExtension('WEBGL_debug_renderer_info');
-        if (dbg && gl.getParameter) {
-          const rStr = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '');
-          softwareRenderer = /swiftshader|llvmpipe|software|microsoft basic render/i.test(rStr);
-        }
-      } catch { /* ignore privacy-blocked debug info */ }
-      const ext = gl.getExtension && gl.getExtension('WEBGL_lose_context');
-      if (ext && ext.loseContext) ext.loseContext();
-      return !softwareRenderer;
-    } catch {
-      return false;
-    }
-  }
-
-  function loadScriptOnce(url, isReady, timeoutMs = 4500) {
-    if (typeof isReady === 'function' && isReady()) return Promise.resolve(true);
-    if (typeof document === 'undefined' || typeof navigator === 'undefined' || navigator.onLine === false) {
-      return Promise.resolve(false);
-    }
-    if (scriptCache.has(url)) return scriptCache.get(url);
-
-    const p = new Promise((resolve) => {
-      let settled = false;
-      const done = (ok) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        if (!ok) scriptCache.delete(url);
-        resolve(ok);
-      };
-      const timer = window.setTimeout(() => done(false), timeoutMs);
-      const s = document.createElement('script');
-      s.src = url;
-      s.async = true;
-      s.crossOrigin = 'anonymous';
-      s.onload = () => done(typeof isReady === 'function' ? Boolean(isReady()) : true);
-      s.onerror = () => {
-        try { s.remove(); } catch { /* ignore */ }
-        done(false);
-      };
-      document.head.appendChild(s);
-    });
-    scriptCache.set(url, p);
-    return p;
-  }
-
-  function updateEngineBadge(stage, label) {
-    const el = stage ? stage.querySelector('#hero-engine-badge') : document.getElementById('hero-engine-badge');
-    if (el) el.textContent = label;
+  function escHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
   /* ------------------------------------------------------------------------
-     1A. Pure-JS HTML5 Canvas 3D Projection (Responsive, Zero Clipping)
+     1. Live Coding Hero IDE & Simulated Terminal (Python / JS / SQL)
      ------------------------------------------------------------------------ */
-  function initHeroCanvasFallback(canvas) {
-    if (!canvas) return () => {};
-    const ctx = canvas.getContext && canvas.getContext('2d');
-    if (!ctx) return () => {};
-
-    const tier = getQualityTier();
-    const reduced = tier === 'static';
-    const lowPower = tier === 'low' || tier === 'medium';
-    const NODE_COUNT = tier === 'low' ? 18 : (tier === 'medium' ? 24 : 34);
-    const RING_PTS = tier === 'low' ? 36 : 48;
-    const BASE_RADIUS = 196;
-    const FOCAL = 460;
-
-    const nodes = [];
-    const golden = Math.PI * (3 - Math.sqrt(5));
-    for (let i = 0; i < NODE_COUNT; i++) {
-      const y = 1 - (i / Math.max(1, NODE_COUNT - 1)) * 2;
-      const r = Math.sqrt(Math.max(0, 1 - y * y));
-      const theta = golden * i;
-      const radius = 112 + (i % 3) * 24;
-      nodes.push({
-        x: Math.cos(theta) * r * radius,
-        y: y * radius * 0.84,
-        z: Math.sin(theta) * r * radius,
-        size: i % 5 === 0 ? 5.0 : (i % 3 === 0 ? 3.7 : 2.5),
-        color: i % 6 === 0 ? '#39B8D5' : (i % 4 === 0 ? '#25836A' : (i % 2 === 0 ? '#DCEBFA' : '#6089E0'))
-      });
-    }
-
-    const rings = [
-      { radius: 162, tiltX: 0.42, tiltZ: -0.22, color: 'rgba(57, 184, 213, 0.36)', speed: 0.0022 },
-      { radius: 138, tiltX: -0.78, tiltZ: 0.48, color: 'rgba(220, 235, 250, 0.25)', speed: -0.0017 },
-      { radius: BASE_RADIUS, tiltX: 1.05, tiltZ: 0.14, color: 'rgba(40, 85, 197, 0.38)', speed: 0.0011 }
-    ];
-
-    const particles = [];
-    const pCount = tier === 'low' ? 18 : (tier === 'medium' ? 30 : 48);
-    for (let i = 0; i < pCount; i++) {
-      particles.push({
-        x: (Math.random() - 0.5) * 460,
-        y: (Math.random() - 0.5) * 340,
-        z: (Math.random() - 0.5) * 380,
-        r: Math.random() * 1.4 + 0.5
-      });
-    }
-
-    let width = 0, height = 0, sceneScale = 1;
-    let rotY = 0.4, rotX = 0.22, targetRotX = 0.22, dragVelY = 0;
-    let isDragging = false, lastX = 0, lastY = 0, scrollTilt = 0;
-    let isVisible = true, rafId = null, stopped = false;
-
-    function project(x, y, z, rx, ry) {
-      const cy = Math.cos(ry), sy = Math.sin(ry);
-      const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
-      const cx = Math.cos(rx), sx = Math.sin(rx);
-      const y2 = y * cx - z1 * sx, z2 = y * sx + z1 * cx;
-      const scale = (FOCAL / (FOCAL + z2 + 120)) * sceneScale;
-      return { sx: width / 2 + x1 * scale, sy: height / 2 + y2 * scale, z: z2, scale };
-    }
-
-    function drawFrame() {
-      if (!width || !height) return;
-      ctx.clearRect(0, 0, width, height);
-      const cx = width / 2, cy = height / 2;
-
-      const glow = ctx.createRadialGradient(cx, cy, 10 * sceneScale, cx, cy, Math.min(width, height) * 0.5);
-      glow.addColorStop(0, 'rgba(40, 85, 197, 0.34)');
-      glow.addColorStop(0.45, 'rgba(57, 184, 213, 0.14)');
-      glow.addColorStop(1, 'rgba(20, 36, 58, 0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, width, height);
-
-      ctx.fillStyle = 'rgba(220, 235, 250, 0.32)';
-      for (const p of particles) {
-        const pr = project(p.x, p.y, p.z, rotX * 0.35 + scrollTilt, rotY * 0.3);
-        ctx.beginPath();
-        ctx.arc(pr.sx, pr.sy, Math.max(0.5, p.r * pr.scale), 0, Math.PI * 2);
-        ctx.fill();
+  const CODE_SNIPPETS = {
+    python: {
+      filename: 'innovate.py',
+      cmd: 'python3 innovate.py',
+      lines: [
+        '<span class="tok-kw">def</span> <span class="tok-fn">innovate</span>():',
+        '    <span class="tok-kw">return</span> <span class="tok-str">"Build the Future"</span>',
+        '',
+        '<span class="tok-fn">print</span>(<span class="tok-fn">innovate</span>())',
+        '<span class="tok-cm"># CS Workshop Hub • Sangamner College</span>'
+      ],
+      output(stats) {
+        return [
+          'Build the Future',
+          `[ok] ${stats.workshops} published workshops • ${stats.projects} projects • ${stats.challenges} challenges`
+        ];
       }
-
-      for (const ring of rings) {
-        ctx.beginPath();
-        ctx.strokeStyle = ring.color;
-        ctx.lineWidth = Math.max(0.9, 1.25 * sceneScale);
-        for (let i = 0; i <= RING_PTS; i++) {
-          const ang = (i / RING_PTS) * Math.PI * 2;
-          const x0 = Math.cos(ang) * ring.radius, z0 = Math.sin(ang) * ring.radius;
-          const y0 = Math.sin(ang) * ring.radius * Math.sin(ring.tiltX);
-          const zr = z0 * Math.cos(ring.tiltX);
-          const xr = x0 * Math.cos(ring.tiltZ) - y0 * Math.sin(ring.tiltZ);
-          const yr = x0 * Math.sin(ring.tiltZ) + y0 * Math.cos(ring.tiltZ);
-          const pr = project(xr, yr, zr, rotX + scrollTilt, rotY + ring.speed * 60);
-          if (i === 0) ctx.moveTo(pr.sx, pr.sy);
-          else ctx.lineTo(pr.sx, pr.sy);
-        }
-        ctx.stroke();
+    },
+    javascript: {
+      filename: 'matcher.js',
+      cmd: 'node matcher.js',
+      lines: [
+        '<span class="tok-kw">const</span> <span class="tok-fn">matchTrack</span> = (goal) <span class="tok-kw">=&gt;</span>',
+        '  workshops.<span class="tok-fn">filter</span>(w <span class="tok-kw">=&gt;</span> w.published)',
+        '           .<span class="tok-fn">sort</span>((a, b) <span class="tok-kw">=&gt;</span> b.score - a.score);',
+        '',
+        '<span class="tok-fn">console</span>.<span class="tok-fn">log</span>(<span class="tok-fn">matchTrack</span>(<span class="tok-str">"AI/ML"</span>));'
+      ],
+      output(stats) {
+        return [
+          `[rule-engine] Scanned ${stats.workshops} published workshop(s)`,
+          '[match] Top score: 94% (transparent JS rules, no API)'
+        ];
       }
-
-      const coreR = Math.min(width, height) * (0.145 + pulseBoost * 0.022);
-      const coreGrad = ctx.createRadialGradient(cx - coreR * 0.3, cy - coreR * 0.3, 3, cx, cy, coreR);
-      coreGrad.addColorStop(0, '#DCEBFA');
-      coreGrad.addColorStop(0.4, '#39B8D5');
-      coreGrad.addColorStop(0.8, '#2855C5');
-      coreGrad.addColorStop(1, '#14243A');
-      ctx.beginPath();
-      ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
-      ctx.fillStyle = coreGrad;
-      ctx.globalAlpha = 0.88;
-      ctx.fill();
-      ctx.globalAlpha = 1;
-
-      const projected = nodes.map((n) => ({ ...project(n.x, n.y, n.z, rotX + scrollTilt, rotY), orig: n }));
-      ctx.lineWidth = Math.max(0.6, 0.9 * sceneScale);
-      const threshold = (lowPower ? 74 : 92) * sceneScale;
-      for (let i = 0; i < projected.length; i++) {
-        for (let j = i + 1; j < projected.length; j++) {
-          const a = projected[i], b = projected[j];
-          const dist = Math.hypot(a.sx - b.sx, a.sy - b.sy);
-          if (dist < threshold) {
-            ctx.strokeStyle = `rgba(220, 235, 250, ${((1 - dist / threshold) * 0.32).toFixed(3)})`;
-            ctx.beginPath();
-            ctx.moveTo(a.sx, a.sy);
-            ctx.lineTo(b.sx, b.sy);
-            ctx.stroke();
-          }
-        }
+    },
+    sql: {
+      filename: 'campus.sql',
+      cmd: 'sql --demo campus.sql',
+      lines: [
+        '<span class="tok-kw">SELECT</span> title, venue, seats_left',
+        '<span class="tok-kw">FROM</span> workshops_demo',
+        '<span class="tok-kw">WHERE</span> status = <span class="tok-str">\'Published\'</span>',
+        '<span class="tok-kw">ORDER BY</span> event_date <span class="tok-kw">ASC</span>;',
+        '<span class="tok-cm">-- localStorage demo snapshot</span>'
+      ],
+      output(stats) {
+        return [
+          `(${stats.workshops} rows) Active tracks • 4 campus venues`,
+          `[sync] ${stats.learners} demo learner record(s) loaded`
+        ];
       }
-
-      projected.sort((a, b) => b.z - a.z);
-      for (const p of projected) {
-        ctx.beginPath();
-        ctx.arc(p.sx, p.sy, Math.max(1.3, p.orig.size * p.scale * 1.2), 0, Math.PI * 2);
-        ctx.fillStyle = p.orig.color;
-        ctx.globalAlpha = Math.max(0.32, Math.min(1, 0.55 + p.scale * 0.55));
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
     }
+  };
 
-    function resize() {
-      const rect = canvas.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      width = rect.width;
-      height = rect.height;
-      sceneScale = Math.max(0.54, Math.min(1.18, Math.min(width, height) / 360));
-      const dprCap = tier === 'low' ? 1 : (tier === 'medium' ? 1.5 : 2);
-      const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawFrame();
-    }
-
-    function tick() {
-      if (stopped || !isVisible) { rafId = null; return; }
-      pulseBoost *= 0.92;
-      if (!isDragging) {
-        rotY += 0.0042 + dragVelY + pulseBoost * 0.018;
-        dragVelY *= 0.93;
-        rotX += (targetRotX - rotX) * 0.05;
-      }
-      drawFrame();
-      rafId = requestAnimationFrame(tick);
-    }
-
-    const onDown = (e) => { isDragging = true; lastX = e.clientX; lastY = e.clientY; };
-    const onMove = (e) => {
-      if (isDragging) {
-        const dx = e.clientX - lastX, dy = e.clientY - lastY;
-        rotY += dx * 0.008;
-        dragVelY = dx * 0.0012;
-        rotX = Math.max(-0.9, Math.min(0.9, rotX + dy * 0.005));
-        targetRotX = rotX;
-        lastX = e.clientX;
-        lastY = e.clientY;
-        if (reduced) drawFrame();
-      } else if (!reduced && hasFineHoverPointer()) {
-        const rect = canvas.getBoundingClientRect();
-        if (rect.width && rect.height) {
-          targetRotX = 0.22 + ((e.clientY - rect.top) / rect.height - 0.5) * 0.32;
-        }
-      }
+  function getLiveStats() {
+    const st = window.CSHub.store;
+    const eng = window.CSHub.engine;
+    if (!st) return { workshops: 13, projects: 6, challenges: 6, learners: 10 };
+    const s = st.getState();
+    return {
+      workshops: eng ? eng.getPublishedWorkshops(false).length : s.workshops.filter((w) => w.approvalStatus === 'Published' && w.status === 'upcoming').length,
+      projects: s.projects.length,
+      challenges: (s.challenges || []).length,
+      learners: s.sampleUsers.length + s.registrationsLog.filter((r) => r.status !== 'Cancelled (Demo)').length
     };
-    const onUp = () => { isDragging = false; };
-    const onScroll = () => { if (!reduced) scrollTilt = Math.min(0.32, (window.scrollY || 0) * 0.0005); };
-    const onVis = () => {
-      isVisible = !document.hidden;
-      if (!isVisible && rafId) { cancelAnimationFrame(rafId); rafId = null; }
-      else if (isVisible && !reduced && !stopped && !rafId) rafId = requestAnimationFrame(tick);
+  }
+
+  function initHeroCodeStudio(root) {
+    const studio = root.querySelector('#hero-cs-studio');
+    if (!studio) return () => {};
+    const codeEl = studio.querySelector('#cs-ide-code');
+    const termEl = studio.querySelector('#cs-ide-terminal');
+    const runBtn = studio.querySelector('#cs-ide-run');
+    const tabs = studio.querySelectorAll('[data-ide-lang]');
+    if (!codeEl || !termEl) return () => {};
+
+    let activeLang = 'python';
+    let timerId = null;
+    let inView = true;
+    const reduced = prefersReducedMotion();
+
+    function clearTimer() {
+      if (timerId) { clearTimeout(timerId); timerId = null; }
+    }
+
+    function renderTerminal(lines, cmd) {
+      termEl.innerHTML =
+        `<div class="cs-term-line"><span class="cs-term-prompt">$</span> <span>${escHtml(cmd)}</span></div>` +
+        lines.map((ln) => `<div class="cs-term-out">${escHtml(ln)}</div>`).join('');
+    }
+
+    function renderCode(lang, animateLines) {
+      clearTimer();
+      activeLang = CODE_SNIPPETS[lang] ? lang : 'python';
+      const spec = CODE_SNIPPETS[activeLang];
+      tabs.forEach((t) => {
+        const isAct = t.dataset.ideLang === activeLang;
+        t.classList.toggle('is-active', isAct);
+        t.setAttribute('aria-selected', isAct ? 'true' : 'false');
+      });
+
+      const lines = spec.lines;
+      if (!animateLines || reduced || !inView || document.hidden) {
+        codeEl.innerHTML = lines.map((html, i) =>
+          `<div class="cs-code-line"><span class="cs-ln">${i + 1}</span><span>${html || '&nbsp;'}${i === lines.length - 1 ? '<span class="cs-cursor" aria-hidden="true"></span>' : ''}</span></div>`
+        ).join('');
+        renderTerminal(spec.output(getLiveStats()), spec.cmd);
+        return;
+      }
+
+      codeEl.innerHTML = '';
+      termEl.innerHTML = `<div class="cs-term-line"><span class="cs-term-prompt">$</span> <span>waiting to run ${escHtml(spec.filename)}…</span></div>`;
+      let idx = 0;
+
+      function step() {
+        if (!inView || document.hidden) {
+          // Finish cleanly instead of leaving partial code
+          codeEl.innerHTML = lines.map((html, i) =>
+            `<div class="cs-code-line"><span class="cs-ln">${i + 1}</span><span>${html || '&nbsp;'}</span></div>`
+          ).join('');
+          renderTerminal(spec.output(getLiveStats()), spec.cmd);
+          return;
+        }
+        if (idx < lines.length) {
+          const prevCursor = codeEl.querySelector('.cs-cursor');
+          if (prevCursor) prevCursor.remove();
+          const row = document.createElement('div');
+          row.className = 'cs-code-line is-typing';
+          row.innerHTML = `<span class="cs-ln">${idx + 1}</span><span>${lines[idx] || '&nbsp;'}<span class="cs-cursor" aria-hidden="true"></span></span>`;
+          codeEl.appendChild(row);
+          idx++;
+          timerId = window.setTimeout(step, 260);
+        } else {
+          timerId = window.setTimeout(() => {
+            renderTerminal(spec.output(getLiveStats()), spec.cmd);
+          }, 220);
+        }
+      }
+      step();
+    }
+
+    const onTabClick = (e) => {
+      const btn = e.currentTarget;
+      renderCode(btn.dataset.ideLang, true);
+    };
+    const onRunClick = () => {
+      const spec = CODE_SNIPPETS[activeLang];
+      termEl.innerHTML = `<div class="cs-term-line"><span class="cs-term-prompt">$</span> <span>${escHtml(spec.cmd)}</span></div><div class="cs-term-out cs-term-running">Executing locally (simulated demo)…</div>`;
+      clearTimer();
+      timerId = window.setTimeout(() => {
+        renderTerminal(spec.output(getLiveStats()), spec.cmd);
+      }, reduced ? 0 : 280);
     };
 
-    window.addEventListener('resize', resize, { passive: true });
-    window.addEventListener('scroll', onScroll, { passive: true });
-    document.addEventListener('visibilitychange', onVis);
-    canvas.addEventListener('pointerdown', onDown);
-    window.addEventListener('pointermove', onMove, { passive: true });
-    window.addEventListener('pointerup', onUp, { passive: true });
-    window.addEventListener('pointercancel', onUp, { passive: true });
+    tabs.forEach((t) => t.addEventListener('click', onTabClick));
+    if (runBtn) runBtn.addEventListener('click', onRunClick);
 
     let obs = null;
     if ('IntersectionObserver' in window) {
       obs = new IntersectionObserver((entries) => {
-        isVisible = Boolean(entries[0] && entries[0].isIntersecting) && !document.hidden;
-        if (isVisible && !reduced && !stopped && !rafId) rafId = requestAnimationFrame(tick);
+        inView = Boolean(entries[0] && entries[0].isIntersecting);
       }, { threshold: 0.05 });
-      obs.observe(canvas);
+      obs.observe(studio);
     }
 
-    resize();
-    if (!reduced) rafId = requestAnimationFrame(tick);
+    renderCode('python', !reduced);
 
     return function cleanup() {
-      stopped = true;
-      if (rafId) cancelAnimationFrame(rafId);
+      clearTimer();
       if (obs) obs.disconnect();
-      window.removeEventListener('resize', resize);
-      window.removeEventListener('scroll', onScroll);
-      document.removeEventListener('visibilitychange', onVis);
-      canvas.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
+      tabs.forEach((t) => t.removeEventListener('click', onTabClick));
+      if (runBtn) runBtn.removeEventListener('click', onRunClick);
     };
   }
 
   /* ------------------------------------------------------------------------
-     1B. Real Three.js WebGL + Runtime FPS Downgrade + Context-Loss Recovery
+     2. Interactive Algorithm Visualizer (Sorting / Binary Tree / Graph BFS)
      ------------------------------------------------------------------------ */
-  function initThreeHeroUniverse(stage, fallbackCanvas, onFallbackNeeded) {
-    const THREE = window.THREE;
-    if (!THREE || !stage) return null;
+  function initAlgoVisualizer(root) {
+    const card = root.querySelector('#cs-algo-visualizer');
+    if (!card) return () => {};
 
-    const webglCanvas = document.createElement('canvas');
-    webglCanvas.id = 'hero-webgl-canvas';
-    webglCanvas.className = 'hero-3d-canvas';
-    webglCanvas.setAttribute('aria-label', 'Interactive Three.js 3D Innovation Universe');
+    const tabBtns = card.querySelectorAll('[data-algo-tab]');
+    const panes = card.querySelectorAll('[data-algo-pane]');
+    const barsWrap = card.querySelector('#algo-sort-bars');
+    const sortStatus = card.querySelector('#algo-sort-status');
+    const playBtn = card.querySelector('#algo-sort-play');
+    const stepBtn = card.querySelector('#algo-sort-step');
+    const shuffleBtn = card.querySelector('#algo-sort-shuffle');
+    const bstPlayBtn = card.querySelector('#algo-bst-play');
+    const bstOut = card.querySelector('#algo-bst-out');
+    const graphPlayBtn = card.querySelector('#algo-graph-play');
+    const graphOut = card.querySelector('#algo-graph-out');
 
-    let renderer;
-    try {
-      renderer = new THREE.WebGLRenderer({ canvas: webglCanvas, antialias: true, alpha: true, powerPreference: 'default' });
-    } catch {
-      return null;
+    const reduced = prefersReducedMotion();
+    let arr = [58, 32, 74, 18, 46, 86, 26, 62];
+    let iIdx = 0, jIdx = 0, sorting = false, sortTimer = null;
+    let bstTimer = null, graphTimer = null, inView = true;
+
+    function stopAll() {
+      sorting = false;
+      if (sortTimer) { clearTimeout(sortTimer); sortTimer = null; }
+      if (bstTimer) { clearTimeout(bstTimer); bstTimer = null; }
+      if (graphTimer) { clearTimeout(graphTimer); graphTimer = null; }
+      if (playBtn) playBtn.textContent = 'Play Sort';
     }
 
-    stage.insertBefore(webglCanvas, fallbackCanvas.nextSibling);
-
-    const rect = stage.getBoundingClientRect();
-    const width = Math.max(240, rect.width || 480);
-    const height = Math.max(220, rect.height || 360);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(width, height, false);
-
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-    camera.position.set(0, 0.25, 6.4);
-
-    const ambient = new THREE.AmbientLight(0xdcebfa, 0.72);
-    const keyLight = new THREE.DirectionalLight(0x39b8d5, 1.3);
-    keyLight.position.set(4, 3, 5);
-    const fillLight = new THREE.PointLight(0x2855c5, 1.8, 18);
-    fillLight.position.set(-4, -2, 3);
-    scene.add(ambient, keyLight, fillLight);
-
-    const rootGroup = new THREE.Group();
-    scene.add(rootGroup);
-
-    const coreGeo = new THREE.IcosahedronGeometry(0.92, 1);
-    const coreMat = new THREE.MeshStandardMaterial({
-      color: 0x2855c5, emissive: 0x0f254d, metalness: 0.45, roughness: 0.28, flatShading: true
-    });
-    const coreMesh = new THREE.Mesh(coreGeo, coreMat);
-    const wireGeo = new THREE.IcosahedronGeometry(1.16, 1);
-    const wireMat = new THREE.MeshBasicMaterial({ color: 0x39b8d5, wireframe: true, transparent: true, opacity: 0.34 });
-    const wireMesh = new THREE.Mesh(wireGeo, wireMat);
-    rootGroup.add(coreMesh, wireMesh);
-
-    const ringDefs = [
-      { r: 1.9, tube: 0.016, color: 0x39b8d5, op: 0.62, rx: 1.15, ry: 0.2 },
-      { r: 2.2, tube: 0.012, color: 0xdcebfa, op: 0.38, rx: -0.78, ry: 0.65 },
-      { r: 2.48, tube: 0.014, color: 0x2855c5, op: 0.56, rx: 0.42, ry: -0.45 }
-    ];
-    const disposables = [coreGeo, coreMat, wireGeo, wireMat];
-    const ringMeshes = ringDefs.map((rd) => {
-      const g = new THREE.TorusGeometry(rd.r, rd.tube, 12, 96);
-      const m = new THREE.MeshBasicMaterial({ color: rd.color, transparent: true, opacity: rd.op });
-      const mesh = new THREE.Mesh(g, m);
-      mesh.rotation.set(rd.rx, rd.ry, 0);
-      rootGroup.add(mesh);
-      disposables.push(g, m);
-      return mesh;
-    });
-
-    const nodeCount = 34;
-    const nodeGeo = new THREE.SphereGeometry(0.068, 12, 12);
-    const matCyan = new THREE.MeshBasicMaterial({ color: 0x39b8d5 });
-    const matGreen = new THREE.MeshBasicMaterial({ color: 0x25836a });
-    const matSky = new THREE.MeshBasicMaterial({ color: 0xdcebfa });
-    const matBlue = new THREE.MeshBasicMaterial({ color: 0x6089e0 });
-    disposables.push(nodeGeo, matCyan, matGreen, matSky, matBlue);
-
-    const nodePositions = [];
-    const golden = Math.PI * (3 - Math.sqrt(5));
-    for (let i = 0; i < nodeCount; i++) {
-      const y = 1 - (i / Math.max(1, nodeCount - 1)) * 2;
-      const rr = Math.sqrt(Math.max(0, 1 - y * y));
-      const th = golden * i;
-      const rad = 1.58 + (i % 3) * 0.3;
-      const pos = new THREE.Vector3(Math.cos(th) * rr * rad, y * rad * 0.84, Math.sin(th) * rr * rad);
-      nodePositions.push(pos);
-      const mat = i % 6 === 0 ? matCyan : (i % 4 === 0 ? matGreen : (i % 2 === 0 ? matSky : matBlue));
-      const sp = new THREE.Mesh(nodeGeo, mat);
-      sp.position.copy(pos);
-      if (i % 5 === 0) sp.scale.setScalar(1.38);
-      rootGroup.add(sp);
+    function drawBars(cmpA = -1, cmpB = -1, sortedFrom = arr.length) {
+      if (!barsWrap) return;
+      barsWrap.innerHTML = arr.map((v, idx) => {
+        const cls = idx >= sortedFrom ? 'is-sorted' : (idx === cmpA || idx === cmpB ? 'is-active' : '');
+        return `<div class="sort-bar-col"><div class="sort-bar ${cls}" style="height:${v}%;"></div><span>${v}</span></div>`;
+      }).join('');
     }
 
-    const lineVerts = [];
-    for (let i = 0; i < nodePositions.length; i++) {
-      for (let j = i + 1; j < nodePositions.length; j++) {
-        if (nodePositions[i].distanceTo(nodePositions[j]) < 1.25) {
-          lineVerts.push(
-            nodePositions[i].x, nodePositions[i].y, nodePositions[i].z,
-            nodePositions[j].x, nodePositions[j].y, nodePositions[j].z
-          );
+    function sortOneStep() {
+      const n = arr.length;
+      if (iIdx >= n - 1) {
+        drawBars(-1, -1, 0);
+        if (sortStatus) sortStatus.textContent = `Sorted! [${arr.join(', ')}] — O(n²) demo`;
+        stopAll();
+        return false;
+      }
+      if (jIdx < n - iIdx - 1) {
+        if (arr[jIdx] > arr[jIdx + 1]) {
+          const tmp = arr[jIdx];
+          arr[jIdx] = arr[jIdx + 1];
+          arr[jIdx + 1] = tmp;
+          if (sortStatus) sortStatus.textContent = `Swap index ${jIdx} ↔ ${jIdx + 1}`;
+        } else if (sortStatus) {
+          sortStatus.textContent = `Compare ${arr[jIdx]} ≤ ${arr[jIdx + 1]}`;
         }
+        drawBars(jIdx, jIdx + 1, n - iIdx);
+        jIdx++;
+      } else {
+        iIdx++;
+        jIdx = 0;
+        drawBars(-1, -1, n - iIdx);
+      }
+      return true;
+    }
+
+    function loopSort() {
+      if (!sorting || !inView || document.hidden) { stopAll(); return; }
+      if (sortOneStep()) {
+        sortTimer = window.setTimeout(loopSort, reduced ? 0 : 280);
       }
     }
-    const lineGeo = new THREE.BufferGeometry();
-    lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(lineVerts, 3));
-    const lineMat = new THREE.LineBasicMaterial({ color: 0xdcebfa, transparent: true, opacity: 0.24 });
-    rootGroup.add(new THREE.LineSegments(lineGeo, lineMat));
-    disposables.push(lineGeo, lineMat);
 
-    const pCount = 130;
-    const pArr = new Float32Array(pCount * 3);
-    for (let i = 0; i < pCount; i++) {
-      pArr[i * 3] = (Math.random() - 0.5) * 9;
-      pArr[i * 3 + 1] = (Math.random() - 0.5) * 6;
-      pArr[i * 3 + 2] = (Math.random() - 0.5) * 6;
-    }
-    const pGeo = new THREE.BufferGeometry();
-    pGeo.setAttribute('position', new THREE.BufferAttribute(pArr, 3));
-    const pMat = new THREE.PointsMaterial({ color: 0xdcebfa, size: 0.036, transparent: true, opacity: 0.5 });
-    const particles = new THREE.Points(pGeo, pMat);
-    scene.add(particles);
-    disposables.push(pGeo, pMat);
-
-    let rotY = 0.2, rotX = 0.16, targetX = 0, targetY = 0, dragVel = 0;
-    let dragging = false, lastX = 0, lastY = 0, isVisible = true, stopped = false, rafId = null;
-    // Runtime FPS sampler (auto-downgrades if sustained <26 FPS!)
-    let lastTs = 0, slowFrames = 0, sampleFrames = 0;
-
-    const resize = () => {
-      const r = stage.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      camera.aspect = r.width / r.height;
-      camera.updateProjectionMatrix();
-      renderer.setSize(r.width, r.height, false);
+    const onTab = (e) => {
+      stopAll();
+      const target = e.currentTarget.dataset.algoTab;
+      tabBtns.forEach((b) => {
+        const act = b.dataset.algoTab === target;
+        b.classList.toggle('is-active', act);
+        b.setAttribute('aria-selected', act ? 'true' : 'false');
+      });
+      panes.forEach((p) => { p.hidden = p.dataset.algoPane !== target; });
     };
-    const onDown = (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; };
-    const onMove = (e) => {
-      if (dragging) {
-        const dx = e.clientX - lastX, dy = e.clientY - lastY;
-        rotY += dx * 0.008;
-        dragVel = dx * 0.0014;
-        rotX = Math.max(-0.85, Math.min(0.85, rotX + dy * 0.006));
-        lastX = e.clientX;
-        lastY = e.clientY;
-      } else if (hasFineHoverPointer()) {
-        const r = stage.getBoundingClientRect();
-        if (r.width && r.height) {
-          targetX = ((e.clientX - r.left) / r.width - 0.5) * 0.7;
-          targetY = -((e.clientY - r.top) / r.height - 0.5) * 0.45;
+
+    const onPlay = () => {
+      if (sorting) { stopAll(); return; }
+      if (iIdx >= arr.length - 1) { iIdx = 0; jIdx = 0; }
+      sorting = true;
+      if (playBtn) playBtn.textContent = 'Pause';
+      loopSort();
+    };
+    const onStep = () => { stopAll(); sortOneStep(); };
+    const onShuffle = () => {
+      stopAll();
+      arr = [64, 24, 82, 16, 48, 72, 34, 56].sort(() => Math.random() - 0.5);
+      iIdx = 0; jIdx = 0;
+      drawBars();
+      if (sortStatus) sortStatus.textContent = 'Shuffled — press Play or Step';
+    };
+
+    // Binary Search Tree In-Order Traversal
+    const onBstPlay = () => {
+      if (bstTimer) { clearTimeout(bstTimer); bstTimer = null; }
+      const order = ['4', '8', '12', '16', '20', '24', '28'];
+      const nodes = card.querySelectorAll('[data-bst-node]');
+      nodes.forEach((n) => n.classList.remove('is-visited', 'is-current'));
+      if (bstOut) bstOut.textContent = 'In-order: ';
+      let k = 0;
+      const visit = () => {
+        nodes.forEach((n) => n.classList.remove('is-current'));
+        if (k >= order.length) return;
+        const val = order[k];
+        const el = card.querySelector(`[data-bst-node="${val}"]`);
+        if (el) el.classList.add('is-visited', 'is-current');
+        if (bstOut) bstOut.textContent = `In-order: ${order.slice(0, k + 1).join(' → ')}`;
+        k++;
+        bstTimer = window.setTimeout(visit, reduced ? 0 : 420);
+      };
+      visit();
+    };
+
+    // Graph BFS Shortest Path
+    const onGraphPlay = () => {
+      if (graphTimer) { clearTimeout(graphTimer); graphTimer = null; }
+      const steps = ['Discover', 'Learn', 'Build', 'Review', 'Innovate'];
+      const gNodes = card.querySelectorAll('[data-g-node]');
+      const gEdges = card.querySelectorAll('[data-g-edge]');
+      gNodes.forEach((n) => n.classList.remove('is-visited', 'is-current'));
+      gEdges.forEach((e) => e.classList.remove('is-active'));
+      if (graphOut) graphOut.textContent = 'BFS Path: ';
+      let k = 0;
+      const walk = () => {
+        gNodes.forEach((n) => n.classList.remove('is-current'));
+        if (k >= steps.length) return;
+        const nd = card.querySelector(`[data-g-node="${steps[k]}"]`);
+        if (nd) nd.classList.add('is-visited', 'is-current');
+        if (k > 0) {
+          const ed = card.querySelector(`[data-g-edge="${steps[k - 1]}-${steps[k]}"]`);
+          if (ed) ed.classList.add('is-active');
         }
-      }
-    };
-    const onUp = () => { dragging = false; };
-    const onScroll = () => { camera.position.z = 6.4 + Math.min(1.0, (window.scrollY || 0) * 0.0014); };
-    const onVis = () => {
-      isVisible = !document.hidden;
-      lastTs = 0;
-      if (!isVisible && rafId) { cancelAnimationFrame(rafId); rafId = null; }
-      else if (isVisible && !stopped && !rafId) rafId = requestAnimationFrame(render);
+        if (graphOut) graphOut.textContent = `BFS Path: ${steps.slice(0, k + 1).join(' → ')}`;
+        k++;
+        graphTimer = window.setTimeout(walk, reduced ? 0 : 440);
+      };
+      walk();
     };
 
-    const cleanup = () => {
-      stopped = true;
-      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-      if (obs) obs.disconnect();
-      webglCanvas.removeEventListener('webglcontextlost', onContextLost);
-      webglCanvas.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
-      window.removeEventListener('resize', resize);
-      window.removeEventListener('scroll', onScroll);
-      document.removeEventListener('visibilitychange', onVis);
-      disposables.forEach((d) => { try { d.dispose(); } catch { /* ignore */ } });
-      try {
-        if (renderer.forceContextLoss) renderer.forceContextLoss();
-        renderer.dispose();
-      } catch { /* ignore */ }
-      webglCanvas.remove();
-      fallbackCanvas.hidden = false;
-    };
-
-    const onContextLost = (e) => {
-      e.preventDefault();
-      cleanup();
-      if (typeof onFallbackNeeded === 'function') onFallbackNeeded('Canvas 3D (Recovered) • Drag');
-    };
-
-    webglCanvas.addEventListener('webglcontextlost', onContextLost);
-    webglCanvas.addEventListener('pointerdown', onDown);
-    window.addEventListener('pointermove', onMove, { passive: true });
-    window.addEventListener('pointerup', onUp, { passive: true });
-    window.addEventListener('pointercancel', onUp, { passive: true });
-    window.addEventListener('resize', resize, { passive: true });
-    window.addEventListener('scroll', onScroll, { passive: true });
-    document.addEventListener('visibilitychange', onVis);
+    tabBtns.forEach((b) => b.addEventListener('click', onTab));
+    if (playBtn) playBtn.addEventListener('click', onPlay);
+    if (stepBtn) stepBtn.addEventListener('click', onStep);
+    if (shuffleBtn) shuffleBtn.addEventListener('click', onShuffle);
+    if (bstPlayBtn) bstPlayBtn.addEventListener('click', onBstPlay);
+    if (graphPlayBtn) graphPlayBtn.addEventListener('click', onGraphPlay);
 
     let obs = null;
     if ('IntersectionObserver' in window) {
       obs = new IntersectionObserver((entries) => {
-        isVisible = Boolean(entries[0] && entries[0].isIntersecting) && !document.hidden;
-        lastTs = 0;
-        if (isVisible && !stopped && !rafId) rafId = requestAnimationFrame(render);
+        inView = Boolean(entries[0] && entries[0].isIntersecting);
+        if (!inView) stopAll();
       }, { threshold: 0.05 });
-      obs.observe(stage);
+      obs.observe(card);
     }
+    const onVis = () => { if (document.hidden) stopAll(); };
+    document.addEventListener('visibilitychange', onVis);
 
-    function render(ts) {
-      if (stopped || !isVisible) { rafId = null; return; }
-      if (lastTs > 0) {
-        const dt = ts - lastTs;
-        if (dt > 0 && dt < 250) {
-          sampleFrames++;
-          if (dt > 38) slowFrames++;
-          if (sampleFrames >= 60) {
-            if (slowFrames >= 38) {
-              runtimeDowngraded = true;
-              cleanup();
-              if (typeof onFallbackNeeded === 'function') onFallbackNeeded('Canvas 3D (Auto-Optimized)');
-              return;
-            }
-            sampleFrames = 0;
-            slowFrames = 0;
-          }
-        }
-      }
-      lastTs = ts || 0;
+    drawBars();
 
-      pulseBoost *= 0.92;
-      if (!dragging) {
-        rotY += 0.0042 + dragVel + pulseBoost * 0.018;
-        dragVel *= 0.93;
-      }
-      rootGroup.rotation.y = rotY;
-      rootGroup.rotation.x = rotX + pulseBoost * 0.1;
-      coreMesh.rotation.y -= 0.005;
-      wireMesh.rotation.y += 0.003;
-      coreMesh.scale.setScalar(1 + pulseBoost * 0.14);
-      ringMeshes[0].rotation.z += 0.0032;
-      ringMeshes[1].rotation.z -= 0.0024;
-      ringMeshes[2].rotation.x += 0.0014;
-      particles.rotation.y += 0.0007;
-
-      camera.position.x += (targetX - camera.position.x) * 0.05;
-      camera.position.y += (0.25 + targetY - camera.position.y) * 0.05;
-      camera.lookAt(0, 0, 0);
-
-      renderer.render(scene, camera);
-      rafId = requestAnimationFrame(render);
-    }
-
-    fallbackCanvas.hidden = true;
-    currentEngine = 'three';
-    updateEngineBadge(stage, 'Three.js WebGL • Drag to Rotate');
-    rafId = requestAnimationFrame(render);
-
-    return cleanup;
+    return function cleanup() {
+      stopAll();
+      if (obs) obs.disconnect();
+      document.removeEventListener('visibilitychange', onVis);
+      tabBtns.forEach((b) => b.removeEventListener('click', onTab));
+      if (playBtn) playBtn.removeEventListener('click', onPlay);
+      if (stepBtn) stepBtn.removeEventListener('click', onStep);
+      if (shuffleBtn) shuffleBtn.removeEventListener('click', onShuffle);
+      if (bstPlayBtn) bstPlayBtn.removeEventListener('click', onBstPlay);
+      if (graphPlayBtn) graphPlayBtn.removeEventListener('click', onGraphPlay);
+    };
   }
 
   /* ------------------------------------------------------------------------
-     2. Touch-Safe CSS 3D Card Tilt (Fine Hover Pointer Only)
+     3. Touch-Safe CSS 3D Card Tilt (Fine Hover Desktop Only)
      ------------------------------------------------------------------------ */
   function bindTiltCards() {
     if (tiltBound || prefersReducedMotion()) return;
@@ -646,10 +438,7 @@ window.CSHub = window.CSHub || {};
 
     let activeCard = null;
     const clearTilt = () => {
-      if (activeCard) {
-        activeCard.style.transform = '';
-        activeCard = null;
-      }
+      if (activeCard) { activeCard.style.transform = ''; activeCard = null; }
     };
 
     document.addEventListener('pointermove', (e) => {
@@ -662,8 +451,8 @@ window.CSHub = window.CSHub || {};
       if (!rect.width || !rect.height) return;
       const px = (e.clientX - rect.left) / rect.width;
       const py = (e.clientY - rect.top) / rect.height;
-      const rx = (0.5 - py) * 5.2;
-      const ry = (px - 0.5) * 5.2;
+      const rx = (0.5 - py) * 4.5;
+      const ry = (px - 0.5) * 4.5;
       card.style.setProperty('--glare-x', `${Math.round(px * 100)}%`);
       card.style.setProperty('--glare-y', `${Math.round(py * 100)}%`);
       card.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-2px)`;
@@ -677,22 +466,19 @@ window.CSHub = window.CSHub || {};
   }
 
   /* ------------------------------------------------------------------------
-     3. Cancellable Scroll-Triggered Numeric Counters
+     4. Cancellable Scroll-Triggered Counters
      ------------------------------------------------------------------------ */
   function animateCounter(el) {
     const raw = el.dataset.countTo;
     if (raw === undefined || raw === '') return;
     const target = Number(raw);
     const suffix = el.dataset.countSuffix || '';
-    if (el._counterRaf) {
-      cancelAnimationFrame(el._counterRaf);
-      el._counterRaf = null;
-    }
+    if (el._counterRaf) { cancelAnimationFrame(el._counterRaf); el._counterRaf = null; }
     if (!Number.isFinite(target) || prefersReducedMotion()) {
       el.textContent = `${raw}${suffix}`;
       return;
     }
-    const dur = 640;
+    const dur = 620;
     const start = performance.now();
     function step(now) {
       const t = Math.min(1, (now - start) / dur);
@@ -705,79 +491,66 @@ window.CSHub = window.CSHub || {};
   }
 
   /* ------------------------------------------------------------------------
-     4. GSAP Context + ScrollTrigger (Scoped Cleanup & Refresh)
+     5. Optional Lightweight GSAP ScrollTrigger (Desktop Only, Retry-Safe)
      ------------------------------------------------------------------------ */
+  function loadScriptOnce(url, isReady, timeoutMs = 4000) {
+    if (typeof isReady === 'function' && isReady()) return Promise.resolve(true);
+    if (typeof document === 'undefined' || typeof navigator === 'undefined' || navigator.onLine === false) {
+      return Promise.resolve(false);
+    }
+    if (scriptCache.has(url)) return scriptCache.get(url);
+    const p = new Promise((resolve) => {
+      let doneFlag = false;
+      const done = (ok) => {
+        if (doneFlag) return;
+        doneFlag = true;
+        clearTimeout(t);
+        if (!ok) scriptCache.delete(url);
+        resolve(ok);
+      };
+      const t = window.setTimeout(() => done(false), timeoutMs);
+      const s = document.createElement('script');
+      s.src = url; s.async = true; s.crossOrigin = 'anonymous';
+      s.onload = () => done(isReady());
+      s.onerror = () => { try { s.remove(); } catch { /* ignore */ } done(false); };
+      document.head.appendChild(s);
+    });
+    scriptCache.set(url, p);
+    return p;
+  }
+
   function revertGsapContext() {
     if (refreshTimer) { clearTimeout(refreshTimer); refreshTimer = null; }
-    if (gsapCtx) {
-      try { gsapCtx.revert(); } catch { /* ignore */ }
-      gsapCtx = null;
-    }
-    if (window.ScrollTrigger) {
-      try { window.ScrollTrigger.getAll().forEach((tr) => tr.kill()); } catch { /* ignore */ }
-    }
+    if (gsapCtx) { try { gsapCtx.revert(); } catch { /* ignore */ } gsapCtx = null; }
+    if (window.ScrollTrigger) { try { window.ScrollTrigger.getAll().forEach((tr) => tr.kill()); } catch { /* ignore */ } }
   }
 
   function applyGsapMotion(root, token) {
-    if (prefersReducedMotion() || isLowPowerDevice()) return;
+    if (getQualityTier() !== 'high') return;
     loadScriptOnce(GSAP_CDN, () => Boolean(window.gsap))
-      .then((ok) => {
-        if (!ok || token !== activeViewToken) return false;
-        return loadScriptOnce(ST_CDN, () => Boolean(window.ScrollTrigger));
-      })
+      .then((ok) => (ok && token === activeViewToken) ? loadScriptOnce(ST_CDN, () => Boolean(window.ScrollTrigger)) : false)
       .then((ok) => {
         if (!ok || token !== activeViewToken || !window.gsap || !window.ScrollTrigger) return;
-        const gsap = window.gsap;
-        const ST = window.ScrollTrigger;
+        const gsap = window.gsap, ST = window.ScrollTrigger;
         gsap.registerPlugin(ST);
         revertGsapContext();
-
         gsapCtx = gsap.context(() => {
-          const heroRing = root.querySelector('.hero-depth-ring');
-          if (heroRing) {
-            gsap.to(heroRing, {
-              y: 80,
-              rotation: 16,
-              ease: 'none',
-              scrollTrigger: { trigger: root.querySelector('.hero') || root, start: 'top top', end: 'bottom top', scrub: true }
-            });
+          const steps = root.querySelectorAll('.journey-step');
+          if (steps.length) {
+            gsap.from(steps, { y: 10, opacity: 0, duration: 0.34, stagger: 0.04, ease: 'power2.out', clearProps: 'transform,opacity', scrollTrigger: { trigger: steps[0].parentElement, start: 'top 92%', once: true } });
           }
-
-          const feedItems = root.querySelectorAll('.activity-feed-item');
-          if (feedItems.length) {
-            gsap.from(feedItems, {
-              x: -14, opacity: 0, duration: 0.4, stagger: 0.055, ease: 'power2.out', clearProps: 'transform,opacity',
-              scrollTrigger: { trigger: feedItems[0].parentElement, start: 'top 90%', once: true }
-            });
-          }
-
-          const journeySteps = root.querySelectorAll('.journey-step');
-          if (journeySteps.length) {
-            gsap.from(journeySteps, {
-              y: 10, opacity: 0, duration: 0.34, stagger: 0.04, ease: 'power2.out', clearProps: 'transform,opacity',
-              scrollTrigger: { trigger: journeySteps[0].parentElement, start: 'top 90%', once: true }
-            });
+          const feed = root.querySelectorAll('.activity-feed-item');
+          if (feed.length) {
+            gsap.from(feed, { x: -12, opacity: 0, duration: 0.36, stagger: 0.05, ease: 'power2.out', clearProps: 'transform,opacity', scrollTrigger: { trigger: feed[0].parentElement, start: 'top 92%', once: true } });
           }
         }, root);
-
         refreshTimer = window.setTimeout(() => {
           if (token === activeViewToken && window.ScrollTrigger) {
             try { window.ScrollTrigger.refresh(); } catch { /* ignore */ }
           }
-        }, 250);
+        }, 220);
       })
-      .catch(() => { /* silently remain on CSS/IO fallback */ });
-  }
-
-  /* ------------------------------------------------------------------------
-     5. Live Event Pulse & OS Reduced-Motion Change Listener
-     ------------------------------------------------------------------------ */
-  if (window.CSHub.events) {
-    window.CSHub.events.on('*', (payload, name) => {
-      if (['workshop:published', 'workshop:created', 'registration:created', 'project:approved', 'challenge:submitted', 'attendance:checked-in', 'achievement:unlocked'].includes(name)) {
-        pulseBoost = 1;
-      }
-    });
+      .catch(() => {});
   }
 
   function bindMotionPrefWatcher() {
@@ -791,68 +564,29 @@ window.CSHub = window.CSHub || {};
           if (root) enhanceView(root);
         });
       }
-    } catch { /* ignore older browsers */ }
+    } catch { /* ignore */ }
   }
 
   /* ------------------------------------------------------------------------
-     6. Main View Enhancer
+     6. Main View Enhancer (Replaces Generic 3D Spheres With CS Visuals)
      ------------------------------------------------------------------------ */
   function enhanceView(root) {
     if (!root) return;
     activeViewToken += 1;
     const token = activeViewToken;
 
-    if (activeCleanup) {
-      activeCleanup();
-      activeCleanup = null;
-    }
-    if (counterObs) {
-      counterObs.disconnect();
-      counterObs = null;
-    }
-    if (revealObs) {
-      revealObs.disconnect();
-      revealObs = null;
-    }
+    activeCleanups.forEach((fn) => { try { fn(); } catch { /* ignore */ } });
+    activeCleanups = [];
+    if (counterObs) { counterObs.disconnect(); counterObs = null; }
+    if (revealObs) { revealObs.disconnect(); revealObs = null; }
     revertGsapContext();
 
     bindMotionPrefWatcher();
     bindTiltCards();
 
-    const canvas = root.querySelector('#hero-3d-canvas');
-    const stage = root.querySelector('.hero-3d-stage');
-    if (canvas && stage) {
-      const tier = getQualityTier();
-      if (tier === 'static') {
-        currentEngine = 'static';
-        updateEngineBadge(stage, 'Static 3D • Reduced Motion');
-        activeCleanup = initHeroCanvasFallback(canvas);
-      } else {
-        currentEngine = 'canvas';
-        updateEngineBadge(stage, tier === 'low' ? 'Canvas 3D (Lite) • Drag' : 'Canvas 3D • Drag to Rotate');
-        let fallbackStop = initHeroCanvasFallback(canvas);
-        activeCleanup = () => { if (fallbackStop) fallbackStop(); };
-
-        if (canUseWebGL()) {
-          loadScriptOnce(THREE_CDN, () => Boolean(window.THREE)).then((ok) => {
-            if (!ok || token !== activeViewToken || !document.body.contains(stage)) return;
-            const restartCanvas = (label) => {
-              if (token !== activeViewToken || !document.body.contains(stage)) return;
-              currentEngine = 'canvas';
-              updateEngineBadge(stage, label || 'Canvas 3D • Drag to Rotate');
-              const restarted = initHeroCanvasFallback(canvas);
-              fallbackStop = restarted;
-              activeCleanup = () => { if (fallbackStop) fallbackStop(); };
-            };
-            const threeStop = initThreeHeroUniverse(stage, canvas, restartCanvas);
-            if (threeStop) {
-              if (fallbackStop) { fallbackStop(); fallbackStop = null; }
-              activeCleanup = threeStop;
-            }
-          });
-        }
-      }
-    }
+    currentEngine = prefersReducedMotion() ? 'static' : 'cs-svg-css';
+    activeCleanups.push(initHeroCodeStudio(root));
+    activeCleanups.push(initAlgoVisualizer(root));
 
     const counters = root.querySelectorAll('[data-count-to]');
     if (prefersReducedMotion() || !('IntersectionObserver' in window)) {
@@ -860,10 +594,7 @@ window.CSHub = window.CSHub || {};
     } else {
       counterObs = new IntersectionObserver((entries, obs) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            animateCounter(entry.target);
-            obs.unobserve(entry.target);
-          }
+          if (entry.isIntersecting) { animateCounter(entry.target); obs.unobserve(entry.target); }
         });
       }, { threshold: 0.2 });
       counters.forEach((el) => {
@@ -879,29 +610,23 @@ window.CSHub = window.CSHub || {};
     } else {
       revealObs = new IntersectionObserver((entries, obs) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-in');
-            obs.unobserve(entry.target);
-          }
+          if (entry.isIntersecting) { entry.target.classList.add('is-in'); obs.unobserve(entry.target); }
         });
-      }, { threshold: 0.06, rootMargin: '0px 0px -30px 0px' });
+      }, { threshold: 0.06, rootMargin: '0px 0px -24px 0px' });
       revealEls.forEach((el) => revealObs.observe(el));
     }
 
     applyGsapMotion(root, token);
 
-    if (window.CSHub.motion) {
-      window.CSHub.motion.applyPending(root);
-    }
+    if (window.CSHub.motion) window.CSHub.motion.applyPending(root);
   }
 
   window.CSHub.experience3d = {
     enhanceView,
-    initHeroUniverse: initHeroCanvasFallback,
     prefersReducedMotion,
     getHardwareSignals,
     getQualityTier,
-    canUseWebGL,
+    canUseWebGL: () => false, // intentionally replaced with lightweight CS SVG/CSS engine
     getActiveEngine: () => currentEngine
   };
 })();

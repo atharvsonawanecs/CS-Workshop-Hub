@@ -18,7 +18,7 @@ Neither the **AI Workshop Finder** nor the **AI Team Finder** connects to an ext
 
 - The **Workshop QR Check-in Demo** (`js/ui-innovation.js`) renders a deterministic decorative SVG matrix for frontend flow illustration only; no cryptographic token validation or real camera scanning is connected.
 - The **Digital Certificate Center** (`js/engine.js`) issues local demo certificate IDs stored strictly in browser `localStorage` with zero cryptographic signature or official institutional issuance.
-- The **3D Innovation Universe** (`js/experience-3d.js`) lazy-loads official open-source **Three.js r147** (WebGL) and **GSAP 3.12.5 + ScrollTrigger** via jsDelivr CDN when online on desktop/tablet, with automatic offline/mobile/reduced-motion fallback to custom pure-JavaScript HTML5 Canvas 3D projection math and `IntersectionObserver`. Zero paid APIs or cloud AI services are used.
+- The **Computer Science Visual Engine** (`js/experience-3d.js` + `css/motion-3d.css`) uses lightweight pure HTML, CSS, and inline SVG (Live Coding IDE, Terminal, Algorithm Visualizer, AI Neural Network flow, Cybersecurity Shield) with zero WebGL/Three.js downloads. Optional **GSAP 3.12.5 + ScrollTrigger** lazy-loads via jsDelivr CDN on desktop only with instant `IntersectionObserver` fallback. Zero paid APIs or cloud AI services are used.
 
 ## 3. Data Integrity & Academic Responsibility
 
