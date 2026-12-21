@@ -945,6 +945,21 @@
   padding-bottom: max(2rem, calc(env(safe-area-inset-bottom, 0px) + 1.5rem));
 }
 
+@media (max-width: 640px) {
+  /* Keep floating controls clear of the fixed 62px mobile bottom quick-nav bar */
+  .back-to-top {
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    right: max(0.85rem, env(safe-area-inset-right, 0px));
+  }
+  .compare-dock {
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 1.5rem);
+  }
+  .site-footer {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 @media (hover: none) and (pointer: coarse) {
   .card-interactive:hover,
   .tilt-3d:hover {

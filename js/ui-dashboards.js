@@ -16,6 +16,11 @@ window.CSHub = window.CSHub || {};
   const ai = window.CSHub.aiEngine;
   const modals = window.CSHub.modals;
 
+  const NETWORK_SECTIONS = [
+    'enrollment-analytics', 'dept-performance', 'dev-profile', 'directory',
+    'teams', 'tracker', 'wallet', 'my-timeline', 'skill-gap', 'dev-leaderboard'
+  ];
+
   const ui = {
     selectedLoginRole: null,
     selectedFacultyId: 'fac-sitaram-kawade',
@@ -189,6 +194,8 @@ window.CSHub = window.CSHub || {};
         ['calendar', 'calendar', 'College Calendar'],
         ['approvals', 'checkCircle', 'Approval Requests', pending],
         ['venues', 'building', 'Venue Management', s.venues.length],
+        ['enrollment-analytics', 'barChart', 'Enrollment Analytics'],
+        ['dept-performance', 'pieChart', 'Dept. Performance'],
         ['analytics', 'pieChart', 'Detailed Analytics'],
         ['announcements', 'megaphone', 'Announcements'],
         ['reports', 'fileText', 'Executive Reports']
@@ -200,6 +207,8 @@ window.CSHub = window.CSHub || {};
         ['calendar', 'calendar', 'Dept. Calendar'],
         ['workflow', 'gitBranch', 'Workshop Workflow', pending],
         ['venues', 'building', 'Venue Management', s.venues.length],
+        ['enrollment-analytics', 'barChart', 'Enrollment Analytics'],
+        ['dept-performance', 'pieChart', 'Dept. Performance'],
         ['faculty', 'users', 'Faculty & Workload'],
         ['projects', 'rocket', 'Project Supervision'],
         ['guests', 'award', 'Guest Coordination', s.guestInvitations.length],
@@ -214,6 +223,7 @@ window.CSHub = window.CSHub || {};
         ['my-workshops', 'layers', 'My Events & Rosters'],
         ['create-workshop', 'plus', 'Create Workshop'],
         ['attendance', 'userCheck', 'Attendance (Demo)'],
+        ['enrollment-analytics', 'barChart', 'Enrollment Analytics'],
         ['projects', 'rocket', 'Project Supervision'],
         ['qa', 'messageSquare', 'Student Q&A'],
         ['mentorship', 'userCheck', 'Mentorship Requests'],
@@ -227,8 +237,16 @@ window.CSHub = window.CSHub || {};
         ['overview', 'graduationCap', 'Dashboard Home'],
         ['reminders', 'bell', 'My Reminders', activeRems],
         ['passport', 'award', 'Innovation Passport'],
+        ['dev-profile', 'user', 'Developer Profile'],
+        ['directory', 'users', 'Student Directory'],
+        ['teams', 'gitBranch', 'Project Teams'],
         ['workshops', 'layers', 'My Registrations'],
         ['recommended', 'sparkles', 'AI Recommended'],
+        ['tracker', 'briefcase', 'Internship Tracker'],
+        ['wallet', 'badgeCheck', 'Achievement Wallet'],
+        ['skill-gap', 'target', 'Skill Gap Analyzer'],
+        ['dev-leaderboard', 'award', 'Dev Leaderboard'],
+        ['my-timeline', 'clock', 'Activity Timeline'],
         ['projects', 'rocket', 'My Projects'],
         ['team', 'users', 'My Team Finder'],
         ['roadmap', 'target', 'Skills & Roadmap'],
@@ -265,6 +283,8 @@ window.CSHub = window.CSHub || {};
       ['workshops', 'layers', 'Manage Workshops'],
       ['calendar', 'calendar', 'Calendar Events'],
       ['venues', 'building', 'Campus Venues', s.venues.length],
+      ['enrollment-analytics', 'barChart', 'Enrollment Analytics'],
+      ['dept-performance', 'pieChart', 'Dept. Performance'],
       ['projects', 'rocket', 'Manage Projects'],
       ['announcements', 'megaphone', 'Announcements'],
       ['guests', 'mail', 'Guest Invitations'],
@@ -475,6 +495,8 @@ window.CSHub = window.CSHub || {};
      ------------------------------------------------------------------------ */
   function renderPrincipalSection(sec) {
     if (sec === 'venues') return renderVenueManagementSection();
+    if (sec === 'enrollment-analytics' && window.CSHub.network) return window.CSHub.network.renderEnrollmentAnalytics();
+    if (sec === 'dept-performance' && window.CSHub.network) return window.CSHub.network.renderDeptPerformance();
     if (sec === 'calendar') {
       const cal = window.CSHub.calendar;
       const s = store.getState();
@@ -665,6 +687,8 @@ window.CSHub = window.CSHub || {};
      ------------------------------------------------------------------------ */
   function renderHodSection(sec) {
     if (sec === 'venues') return renderVenueManagementSection();
+    if (sec === 'enrollment-analytics' && window.CSHub.network) return window.CSHub.network.renderEnrollmentAnalytics();
+    if (sec === 'dept-performance' && window.CSHub.network) return window.CSHub.network.renderDeptPerformance();
     if (sec === 'calendar') {
       const cal = window.CSHub.calendar;
       const s = store.getState();
@@ -838,6 +862,7 @@ window.CSHub = window.CSHub || {};
      FACULTY & STAFF STUDIO (4 Named Members)
      ------------------------------------------------------------------------ */
   function renderFacultySection(sec) {
+    if (sec === 'enrollment-analytics' && window.CSHub.network) return window.CSHub.network.renderEnrollmentAnalytics();
     const s = store.getState();
     const D = window.CSHub.DATA;
     const activeFac = s.facultyProfiles.find((f) => f.id === s.session.facultyId) || s.facultyProfiles[0];
@@ -1065,6 +1090,14 @@ window.CSHub = window.CSHub || {};
      STUDENT DASHBOARD (incl. Innovation Passport & Learning Roadmap)
      ------------------------------------------------------------------------ */
   function renderStudentSection(sec) {
+    if (sec === 'dev-profile' && window.CSHub.network) return window.CSHub.network.renderDevProfile();
+    if (sec === 'directory' && window.CSHub.network) return window.CSHub.network.renderDirectory();
+    if (sec === 'teams' && window.CSHub.network) return window.CSHub.network.renderTeams();
+    if (sec === 'tracker' && window.CSHub.network) return window.CSHub.network.renderTracker();
+    if (sec === 'wallet' && window.CSHub.network) return window.CSHub.network.renderWallet();
+    if (sec === 'my-timeline' && window.CSHub.network) return window.CSHub.network.renderMyTimeline();
+    if (sec === 'skill-gap' && window.CSHub.network) return window.CSHub.network.renderSkillGap();
+    if (sec === 'dev-leaderboard' && window.CSHub.network) return window.CSHub.network.renderDevLeaderboard();
     const s = store.getState();
     const D = window.CSHub.DATA;
     const p = s.studentProfile;
@@ -1493,6 +1526,8 @@ window.CSHub = window.CSHub || {};
      ------------------------------------------------------------------------ */
   function renderAdminSection(sec) {
     if (sec === 'venues') return renderVenueManagementSection();
+    if (sec === 'enrollment-analytics' && window.CSHub.network) return window.CSHub.network.renderEnrollmentAnalytics();
+    if (sec === 'dept-performance' && window.CSHub.network) return window.CSHub.network.renderDeptPerformance();
     if (sec === 'calendar') {
       const cal = window.CSHub.calendar;
       const evs = cal ? cal.getAllEvents().filter((e) => e.source === 'custom') : [];
@@ -2382,6 +2417,12 @@ window.CSHub = window.CSHub || {};
       });
       const nRem = root.querySelector('#btn-new-reminder') || root.querySelector('#btn-empty-new-rem');
       if (nRem) nRem.addEventListener('click', () => window.CSHub.calendar.openReminderModal(''));
+    }
+
+    if (NETWORK_SECTIONS.includes(ui.activeSection) && window.CSHub.network) {
+      window.CSHub.network.bind(root, rerender, {
+        onSwitchTab(next) { ui.activeSection = next; rerender(); }
+      });
     }
   }
 

@@ -236,6 +236,25 @@
 .stagger-grid > *:nth-child(4) { animation-delay: 120ms; }
 .stagger-grid > *:nth-child(5) { animation-delay: 160ms; }
 .stagger-grid > *:nth-child(6) { animation-delay: 200ms; }
+.stagger-grid > *:nth-child(n+7) { animation-delay: 220ms; }
+
+/* Subtle ambient float on category icons + tactile touch press across ALL devices */
+.ws-cat-icon-float {
+  animation: floatGentle 4.8s ease-in-out infinite;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .tilt-3d:active,
+  .card-interactive:active,
+  .domain-discovery-card:active {
+    transform: scale(0.985) !important;
+    border-color: var(--royal-blue);
+  }
+  .card-interactive:active .ws-cat-icon-float {
+    transform: scale(1.12);
+    color: var(--royal-blue);
+  }
+}
 
 /* Subtle Magnetic / Depth Primary Button */
 .btn-primary,
@@ -1335,15 +1354,26 @@
 
 @media (max-width: 480px) {
   .cs-ide-body {
-    font-size: 0.7rem;
-    padding: 0.75rem 0.7rem;
-    min-height: 128px;
+    font-size: 0.69rem;
+    padding: 0.72rem 0.68rem;
+    min-height: 122px;
+  }
+  .cs-code-line {
+    white-space: pre-wrap;
+    word-break: break-word;
+    grid-template-columns: 1.3rem minmax(0, 1fr);
+    gap: 0.4rem;
   }
   .cs-ide-tab,
   .cs-ide-run {
     min-height: 36px;
     font-size: 0.66rem;
     padding: 0.25rem 0.48rem;
+  }
+  .cs-terminal,
+  .footer-terminal {
+    font-size: 0.67rem;
+    word-break: break-word;
   }
   .sort-stage {
     height: 138px;
@@ -1633,11 +1663,19 @@
   .im-match-grid {
     grid-template-columns: 1fr;
   }
-  .bs-cells {
-    gap: 0.22rem;
-    padding: 0.75rem 0.4rem;
+  .im-match-grid > * {
+    grid-column: auto !important;
   }
-  .bs-val { font-size: 0.74rem; }
+  .im-match-val {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .bs-cells {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.35rem;
+    padding: 0.75rem 0.5rem;
+  }
+  .bs-val { font-size: 0.8rem; }
   .git-grid { gap: 3px; }
 }
 
@@ -1648,7 +1686,7 @@
   .badge-unlock-toast {
     right: 0.75rem;
     left: 0.75rem;
-    bottom: 0.75rem;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
     max-width: none;
   }
 }
@@ -1933,8 +1971,11 @@
   .lab-grid {
     grid-template-columns: 1fr;
   }
+  /* Keep animated interdisciplinary pulse visible on tablets & mobile! */
   .interdisc-connector {
-    display: none;
+    flex: 0 0 18px;
+    min-width: 14px;
+    height: 3px;
   }
 }
 
@@ -1942,15 +1983,49 @@
   .im-controls-grid {
     grid-template-columns: 1fr;
   }
+  .interdisc-flow {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.3rem;
+  }
   .interdisc-node {
-    flex: 1 1 140px;
+    flex: 1 1 auto;
+  }
+  .interdisc-connector {
+    width: 3px;
+    min-width: 3px;
+    height: 16px;
+    flex: 0 0 16px;
+    align-self: center;
+  }
+  .interdisc-pulse {
+    background: linear-gradient(180deg, transparent, #39B8D5, transparent);
+    background-size: 100% 200%;
+  }
+}
+
+@media (max-width: 360px) {
+  .cs-ide-chrome {
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .cs-ide-run {
+    width: 100%;
+    text-align: center;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .svg-flow-dash,
   .interdisc-pulse,
-  .im-result-panel.is-flashed {
+  .im-result-panel.is-flashed,
+  .ws-cat-icon-float,
+  .wcal-pane-enter,
+  .stagger-grid > * {
     animation: none !important;
+  }
+  .anim-reveal {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

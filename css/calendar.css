@@ -618,3 +618,8 @@
     font-size: 0.75rem;
   }
 }
+
+/* Smooth cross-device calendar view transition */
+.wcal-pane-enter {
+  animation: fadeInUp 280ms var(--ease) both;
+}

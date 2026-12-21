@@ -17,7 +17,7 @@ window.CSHub = window.CSHub || {};
   const ROUTES = [
     'home', 'ai-finder', 'workshops', 'calendar', 'reminders', 'innovation',
     'arena', 'leaderboard', 'timeline', 'qr', 'mentors', 'projects',
-    'innovation-wall', 'community', 'learning-hub', 'announcements', 'about',
+    'innovation-wall', 'community', 'network', 'learning-hub', 'announcements', 'about',
     'contact', 'login', 'dashboard'
   ];
 
@@ -132,6 +132,9 @@ window.CSHub = window.CSHub || {};
       case 'projects': html = pub.renderProjects(); break;
       case 'innovation-wall': html = pub.renderInnovationWall(); break;
       case 'community': html = pub.renderCommunity(); break;
+      case 'network':
+        html = window.CSHub.network ? window.CSHub.network.renderNetworkHub() : pub.renderCommunity();
+        break;
       case 'learning-hub': html = pub.renderLearningHub(); break;
       case 'announcements': html = pub.renderAnnouncements(); break;
       case 'about': html = pub.renderAbout(); break;
@@ -152,6 +155,8 @@ window.CSHub = window.CSHub || {};
       window.CSHub.calendar.bind(main, rerender);
     } else if (['innovation', 'arena', 'leaderboard', 'timeline', 'qr'].includes(currentRoute) && window.CSHub.innovation) {
       window.CSHub.innovation.bind(main, rerender);
+    } else if (currentRoute === 'network' && window.CSHub.network) {
+      window.CSHub.network.bind(main, rerender);
     } else {
       pub.bind(main, rerender);
     }
@@ -182,6 +187,7 @@ window.CSHub = window.CSHub || {};
     if (clean === 'calendar' && opts.tab && window.CSHub.calendar) window.CSHub.calendar.ui.view = opts.tab;
     if (clean === 'reminders' && window.CSHub.calendar) window.CSHub.calendar.ui.view = 'reminders';
     if (clean === 'innovation' && opts.tab && window.CSHub.innovation) window.CSHub.innovation.ui.hubTab = opts.tab;
+    if (clean === 'network' && opts.tab && window.CSHub.network) window.CSHub.network.ui.hubTab = opts.tab;
     currentRoute = clean;
     if (window.location.hash !== `#${clean}`) {
       window.location.hash = `#${clean}`;

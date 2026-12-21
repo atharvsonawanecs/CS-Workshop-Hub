@@ -505,7 +505,7 @@ window.CSHub = window.CSHub || {};
             </div>
           </div>
 
-          <div class="grid-3 mb-4">
+          <div class="grid-3 mb-4 stagger-grid">
             ${[
               { domain: 'Computer Science', visual: 'ai-ml', desc: 'Build intelligent software, secure systems, databases, cloud architectures, and responsive web applications.', topics: ['AI/ML', 'Python', 'Java', 'Web Dev', 'Cybersecurity', 'Cloud'] },
               { domain: 'Mathematics', visual: 'linear-algebra', desc: 'Explore matrix transformations, calculus, differential equations, probability, and computational modelling.', topics: ['Linear Algebra', 'Calculus', 'Statistics', 'Geometry', 'Numerical Methods'] },
@@ -658,7 +658,7 @@ window.CSHub = window.CSHub || {};
               <button type="button" class="btn btn-primary btn-sm" data-nav="workshops">View All ${s.workshops.length} Workshops</button>
             </div>
           </div>
-          <div class="grid-3">
+          <div class="grid-3 stagger-grid">
             ${upcomingWs.map((w) => workshopCardHtml(w)).join('')}
           </div>
         </div>
@@ -1035,7 +1035,7 @@ window.CSHub = window.CSHub || {};
             <span class="text-xs text-muted">Scored deterministically on topic, budget, mode, course, level & career goal.</span>
           </div>
 
-          <div class="grid-3">
+          <div class="grid-3 stagger-grid">
             ${res.results.map((r) => workshopCardHtml(r.workshop, r)).join('')}
           </div>
 
@@ -1204,7 +1204,7 @@ window.CSHub = window.CSHub || {};
               </div>
             </div>
 
-            ${filtered.length ? `<div class="grid-3">${filtered.map((w) => workshopCardHtml(w)).join('')}</div>` : `
+            ${filtered.length ? `<div class="grid-3 stagger-grid">${filtered.map((w) => workshopCardHtml(w)).join('')}</div>` : `
               <div class="empty-state">
                 ${icon('search', 28)}
                 <h3>No matching workshops</h3>
@@ -1382,7 +1382,7 @@ window.CSHub = window.CSHub || {};
               </select>
             </div>
           </div>
-          <div class="grid-3">
+          <div class="grid-3 stagger-grid">
             ${filtered.map((p) => projectCardHtml(p)).join('')}
           </div>
         </div>
@@ -1810,7 +1810,7 @@ window.CSHub = window.CSHub || {};
                 <label class="checkbox-row"><input id="learn-saved-chk" type="checkbox" ${ui.learnSavedOnly ? 'checked' : ''}> Saved Only</label>
               </div>
             </div>
-            <div class="grid-3">
+            <div class="grid-3 stagger-grid">
               ${resList.map((r) => `
                 <article class="card card-interactive tilt-3d">
                   <div class="card-media card-media--svg">

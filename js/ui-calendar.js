@@ -845,30 +845,32 @@ window.CSHub = window.CSHub || {};
       const selEvents = filtered.filter((e) => e.date === ui.selectedDate);
 
       bodyHtml = `
-        <div class="wcal-toolbar">
-          <div class="wcal-nav-group">
-            <button type="button" class="btn btn-outline btn-xs" id="wcal-prev-m">${icon('arrowLeft', 14)} Prev</button>
-            <div class="wcal-period-label">${esc(monthName)}</div>
-            <button type="button" class="btn btn-outline btn-xs" id="wcal-next-m">Next ${icon('arrowRight', 14)}</button>
-            <button type="button" class="btn btn-ghost btn-xs" id="wcal-jump-demo">Jan 2027 (Demo)</button>
-            <button type="button" class="btn btn-ghost btn-xs" id="wcal-jump-today">Today</button>
+        <div class="wcal-pane-enter">
+          <div class="wcal-toolbar">
+            <div class="wcal-nav-group">
+              <button type="button" class="btn btn-outline btn-xs" id="wcal-prev-m">${icon('arrowLeft', 14)} Prev</button>
+              <div class="wcal-period-label">${esc(monthName)}</div>
+              <button type="button" class="btn btn-outline btn-xs" id="wcal-next-m">Next ${icon('arrowRight', 14)}</button>
+              <button type="button" class="btn btn-ghost btn-xs" id="wcal-jump-demo">Jan 2027 (Demo)</button>
+              <button type="button" class="btn btn-ghost btn-xs" id="wcal-jump-today">Today</button>
+            </div>
+            ${renderLegendBar()}
           </div>
-          ${renderLegendBar()}
-        </div>
 
-        <div class="wcal-month-grid" role="grid" aria-label="${esc(monthName)} workshop calendar">
-          ${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => `<div class="wcal-day-head" role="columnheader">${d}</div>`).join('')}
-          ${cells.join('')}
-        </div>
-
-        <div class="wcal-selected-agenda">
-          <div class="flex-between mb-2">
-            <h3 style="font-size:1rem;">Agenda for ${esc(ui.selectedDate)}</h3>
-            <span class="badge badge-demo">${selEvents.length} event(s)</span>
+          <div class="wcal-month-grid" role="grid" aria-label="${esc(monthName)} workshop calendar">
+            ${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => `<div class="wcal-day-head" role="columnheader">${d}</div>`).join('')}
+            ${cells.join('')}
           </div>
-          ${selEvents.length
-            ? `<div style="display:flex;flex-direction:column;gap:0.65rem;">${selEvents.map((e) => eventCardHtml(e, conflictIds)).join('')}</div>`
-            : '<p class="text-xs text-muted">No matching events on this date. Select a highlighted date or switch to Upcoming Events.</p>'}
+
+          <div class="wcal-selected-agenda">
+            <div class="flex-between mb-2">
+              <h3 style="font-size:1rem;">Agenda for ${esc(ui.selectedDate)}</h3>
+              <span class="badge badge-demo">${selEvents.length} event(s)</span>
+            </div>
+            ${selEvents.length
+              ? `<div class="stagger-grid" style="display:flex;flex-direction:column;gap:0.65rem;">${selEvents.map((e) => eventCardHtml(e, conflictIds)).join('')}</div>`
+              : '<p class="text-xs text-muted">No matching events on this date. Select a highlighted date or switch to Upcoming Events.</p>'}
+          </div>
         </div>
       `;
     } else if (ui.view === 'timeline') {
@@ -882,7 +884,7 @@ window.CSHub = window.CSHub || {};
           ${renderLegendBar()}
         </div>
         ${list.length ? `
-          <div class="cal-timeline-track">
+          <div class="cal-timeline-track wcal-pane-enter stagger-grid">
             ${list.map((e) => {
               const dp = dateParts(e.date);
               const dom = e.domain || 'Computer Science';

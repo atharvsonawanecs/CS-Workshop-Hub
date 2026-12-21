@@ -774,25 +774,78 @@ window.CSHub = window.CSHub || {};
     }
 
     const counters = root.querySelectorAll('[data-count-to]');
-    if (prefersReducedMotion() || !('IntersectionObserver' in window)) counters.forEach(animateCounter);
-    else {
-      counterObs = new IntersectionObserver((entries, obs) => {
-        entries.forEach((entry) => { if (entry.isIntersecting) { animateCounter(entry.target); obs.unobserve(entry.target); } });
-      }, { threshold: 0.2 });
-      counters.forEach((el) => {
-        const rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
-        if (rect && rect.top >= 0 && rect.top < (window.innerHeight || 800)) animateCounter(el);
-        else counterObs.observe(el);
-      });
+    const revealAllCounters = () => counters.forEach(animateCounter);
+    if (prefersReducedMotion() || !('IntersectionObserver' in window)) {
+      revealAllCounters();
+    } else {
+      try {
+        counterObs = new IntersectionObserver((entries, obs) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              animateCounter(entry.target);
+              obs.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.05, rootMargin: '0px 0px 40px 0px' });
+        counters.forEach((el) => {
+          const rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+          if (!rect || rect.top < (window.innerHeight || 800) + 40) animateCounter(el);
+          else counterObs.observe(el);
+        });
+      } catch {
+        revealAllCounters();
+      }
     }
 
-    const revealEls = root.querySelectorAll('.anim-reveal');
-    if (prefersReducedMotion() || !('IntersectionObserver' in window)) revealEls.forEach((el) => el.classList.add('is-in'));
-    else {
-      revealObs = new IntersectionObserver((entries, obs) => {
-        entries.forEach((entry) => { if (entry.isIntersecting) { entry.target.classList.add('is-in'); obs.unobserve(entry.target); } });
-      }, { threshold: 0.06, rootMargin: '0px 0px -24px 0px' });
-      revealEls.forEach((el) => revealObs.observe(el));
+    const revealEls = Array.from(root.querySelectorAll('.anim-reveal'));
+    const markVisibleIfNear = () => {
+      const vh = window.innerHeight || 800;
+      revealEls.forEach((el) => {
+        if (el.classList.contains('is-in')) return;
+        const rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+        if (!rect || (rect.top < vh + 80 && rect.bottom > -40)) {
+          el.classList.add('is-in');
+          if (revealObs) { try { revealObs.unobserve(el); } catch { /* ignore */ } }
+        }
+      });
+    };
+
+    if (prefersReducedMotion() || !('IntersectionObserver' in window)) {
+      revealEls.forEach((el) => el.classList.add('is-in'));
+    } else {
+      try {
+        revealObs = new IntersectionObserver((entries, obs) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-in');
+              obs.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.01, rootMargin: '0px 0px 48px 0px' });
+        revealEls.forEach((el) => revealObs.observe(el));
+      } catch {
+        revealEls.forEach((el) => el.classList.add('is-in'));
+      }
+      // Synchronous initial check + scroll guard + fail-open timer so tall mobile sections NEVER stick at opacity: 0
+      markVisibleIfNear();
+      const onScrollCheck = () => markVisibleIfNear();
+      window.addEventListener('scroll', onScrollCheck, { passive: true });
+      const failOpenTimer = window.setTimeout(() => {
+        if (token === activeViewToken) markVisibleIfNear();
+        if (token === activeViewToken) {
+          // Force reveal any section left hidden after initial load so zero content stays invisible
+          revealEls.forEach((el) => {
+            if (!el.classList.contains('is-in')) {
+              const rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+              if (rect && rect.top < (window.innerHeight || 800) * 1.4) el.classList.add('is-in');
+            }
+          });
+        }
+      }, 900);
+      activeCleanups.push(() => {
+        window.clearTimeout(failOpenTimer);
+        window.removeEventListener('scroll', onScrollCheck);
+      });
     }
 
     applyGsapMotion(root, token);
