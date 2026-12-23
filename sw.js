@@ -1,5 +1,5 @@
 /* CS Workshop Hub — Subpath-Safe Static Service Worker (GitHub Pages Ready) */
-const CACHE_NAME = 'cs-workshop-hub-v16';
+const CACHE_NAME = 'cs-workshop-hub-v18';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -24,6 +24,7 @@ const CORE_ASSETS = [
   './js/ui-calendar.js',
   './js/ui-innovation.js',
   './js/ui-network.js',
+  './js/ui-institutional.js',
   './js/ui-command.js',
   './js/experience-3d.js',
   './js/ui-public.js',

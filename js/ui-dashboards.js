@@ -21,6 +21,12 @@ window.CSHub = window.CSHub || {};
     'teams', 'tracker', 'wallet', 'my-timeline', 'skill-gap', 'dev-leaderboard'
   ];
 
+  const INST_SECTIONS = [
+    'command-overview', 'dept-overview', 'mapping', 'supervision', 'workload',
+    'my-students', 'dedup-analytics', 'approval-center', 'comm-center',
+    'research-hub', 'my-supervisor', 'inst-reports'
+  ];
+
   const ui = {
     selectedLoginRole: null,
     selectedFacultyId: 'fac-sitaram-kawade',
@@ -191,50 +197,77 @@ window.CSHub = window.CSHub || {};
     if (role === 'principal') {
       return [
         ['overview', 'barChart', 'Institutional Overview'],
+        ['command-overview', 'shieldCheck', 'Command Center (Live)'],
+        ['mapping', 'gitBranch', 'Faculty–Student Map'],
+        ['supervision', 'rocket', 'Project Supervision'],
+        ['workload', 'users', 'Faculty Workload'],
+        ['dedup-analytics', 'barChart', 'Unique Analytics'],
+        ['approval-center', 'checkCircle', 'Approval Center'],
+        ['research-hub', 'bookOpen', 'Research Hub'],
         ['calendar', 'calendar', 'College Calendar'],
-        ['approvals', 'checkCircle', 'Approval Requests', pending],
+        ['approvals', 'checkCircle', 'Workshop Approvals', pending],
         ['venues', 'building', 'Venue Management', s.venues.length],
         ['enrollment-analytics', 'barChart', 'Enrollment Analytics'],
         ['dept-performance', 'pieChart', 'Dept. Performance'],
         ['analytics', 'pieChart', 'Detailed Analytics'],
         ['announcements', 'megaphone', 'Announcements'],
+        ['inst-reports', 'download', 'Reports & CSV'],
         ['reports', 'fileText', 'Executive Reports']
       ];
     }
     if (role === 'hod') {
       return [
         ['overview', 'layers', 'Department Overview'],
+        ['dept-overview', 'shieldCheck', 'Scoped Dept. Hub'],
+        ['mapping', 'gitBranch', 'Faculty–Student Map'],
+        ['supervision', 'rocket', 'Project Supervision'],
+        ['workload', 'users', 'Workload & Reports'],
+        ['dedup-analytics', 'barChart', 'Unique Analytics'],
+        ['approval-center', 'checkCircle', 'Approval Center'],
+        ['comm-center', 'messageSquare', 'Comm Center (Demo)'],
+        ['research-hub', 'bookOpen', 'Research Hub'],
         ['calendar', 'calendar', 'Dept. Calendar'],
         ['workflow', 'gitBranch', 'Workshop Workflow', pending],
         ['venues', 'building', 'Venue Management', s.venues.length],
         ['enrollment-analytics', 'barChart', 'Enrollment Analytics'],
         ['dept-performance', 'pieChart', 'Dept. Performance'],
         ['faculty', 'users', 'Faculty & Workload'],
-        ['projects', 'rocket', 'Project Supervision'],
+        ['projects', 'rocket', 'Project Showcase'],
         ['guests', 'award', 'Guest Coordination', s.guestInvitations.length],
         ['announcements', 'megaphone', 'Announcements'],
+        ['inst-reports', 'download', 'Dept. Reports & CSV'],
         ['analytics', 'barChart', 'Reports & Analytics']
       ];
     }
     if (role === 'faculty') {
       return [
         ['overview', 'bookOpen', 'Overview'],
+        ['my-students', 'users', 'My Students & Notes'],
+        ['supervision', 'rocket', 'Project Supervision'],
+        ['approval-center', 'checkCircle', 'Approval Center'],
+        ['comm-center', 'messageSquare', 'Comm Center (Demo)'],
+        ['research-hub', 'bookOpen', 'Research Hub'],
         ['calendar', 'calendar', 'Calendar & Events'],
         ['my-workshops', 'layers', 'My Events & Rosters'],
         ['create-workshop', 'plus', 'Create Workshop'],
         ['attendance', 'userCheck', 'Attendance (Demo)'],
         ['enrollment-analytics', 'barChart', 'Enrollment Analytics'],
-        ['projects', 'rocket', 'Project Supervision'],
+        ['projects', 'rocket', 'Showcase Projects'],
         ['qa', 'messageSquare', 'Student Q&A'],
         ['mentorship', 'userCheck', 'Mentorship Requests'],
         ['live-resources', 'video', 'Live & Resources'],
         ['announcements', 'megaphone', 'Announcements'],
+        ['inst-reports', 'download', 'Reports & CSV'],
         ['profile', 'user', 'Profile Editor']
       ];
     }
     if (role === 'student') {
       return [
         ['overview', 'graduationCap', 'Dashboard Home'],
+        ['my-supervisor', 'userCheck', 'My Faculty & Progress'],
+        ['supervision', 'rocket', 'Supervised Projects'],
+        ['comm-center', 'messageSquare', 'Faculty Messages'],
+        ['research-hub', 'bookOpen', 'Research Hub'],
         ['reminders', 'bell', 'My Reminders', activeRems],
         ['passport', 'award', 'Innovation Passport'],
         ['dev-profile', 'user', 'Developer Profile'],
@@ -497,6 +530,16 @@ window.CSHub = window.CSHub || {};
     if (sec === 'venues') return renderVenueManagementSection();
     if (sec === 'enrollment-analytics' && window.CSHub.network) return window.CSHub.network.renderEnrollmentAnalytics();
     if (sec === 'dept-performance' && window.CSHub.network) return window.CSHub.network.renderDeptPerformance();
+    if (window.CSHub.institutional) {
+      if (sec === 'command-overview') return window.CSHub.institutional.renderPrincipalCommandOverview();
+      if (sec === 'mapping') return window.CSHub.institutional.renderFacultyMapping('principal');
+      if (sec === 'supervision') return window.CSHub.institutional.renderProjectSupervision('principal');
+      if (sec === 'workload') return window.CSHub.institutional.renderFacultyWorkload('principal');
+      if (sec === 'dedup-analytics') return window.CSHub.institutional.renderDedupAnalytics('principal');
+      if (sec === 'approval-center') return window.CSHub.institutional.renderApprovalCenter('principal');
+      if (sec === 'research-hub') return window.CSHub.institutional.renderResearchHub('principal');
+      if (sec === 'inst-reports') return window.CSHub.institutional.renderReportsHub('principal');
+    }
     if (sec === 'calendar') {
       const cal = window.CSHub.calendar;
       const s = store.getState();
@@ -689,6 +732,17 @@ window.CSHub = window.CSHub || {};
     if (sec === 'venues') return renderVenueManagementSection();
     if (sec === 'enrollment-analytics' && window.CSHub.network) return window.CSHub.network.renderEnrollmentAnalytics();
     if (sec === 'dept-performance' && window.CSHub.network) return window.CSHub.network.renderDeptPerformance();
+    if (window.CSHub.institutional) {
+      if (sec === 'dept-overview') return window.CSHub.institutional.renderHodDeptOverview();
+      if (sec === 'mapping') return window.CSHub.institutional.renderFacultyMapping('hod');
+      if (sec === 'supervision') return window.CSHub.institutional.renderProjectSupervision('hod');
+      if (sec === 'workload') return window.CSHub.institutional.renderFacultyWorkload('hod');
+      if (sec === 'dedup-analytics') return window.CSHub.institutional.renderDedupAnalytics('hod');
+      if (sec === 'approval-center') return window.CSHub.institutional.renderApprovalCenter('hod');
+      if (sec === 'comm-center') return window.CSHub.institutional.renderCommunicationCenter('hod');
+      if (sec === 'research-hub') return window.CSHub.institutional.renderResearchHub('hod');
+      if (sec === 'inst-reports') return window.CSHub.institutional.renderReportsHub('hod');
+    }
     if (sec === 'calendar') {
       const cal = window.CSHub.calendar;
       const s = store.getState();
@@ -863,6 +917,14 @@ window.CSHub = window.CSHub || {};
      ------------------------------------------------------------------------ */
   function renderFacultySection(sec) {
     if (sec === 'enrollment-analytics' && window.CSHub.network) return window.CSHub.network.renderEnrollmentAnalytics();
+    if (window.CSHub.institutional) {
+      if (sec === 'my-students') return window.CSHub.institutional.renderFacultyStudentsWorkspace();
+      if (sec === 'supervision') return window.CSHub.institutional.renderProjectSupervision('faculty');
+      if (sec === 'approval-center') return window.CSHub.institutional.renderApprovalCenter('faculty');
+      if (sec === 'comm-center') return window.CSHub.institutional.renderCommunicationCenter('faculty');
+      if (sec === 'research-hub') return window.CSHub.institutional.renderResearchHub('faculty');
+      if (sec === 'inst-reports') return window.CSHub.institutional.renderReportsHub('faculty');
+    }
     const s = store.getState();
     const D = window.CSHub.DATA;
     const activeFac = s.facultyProfiles.find((f) => f.id === s.session.facultyId) || s.facultyProfiles[0];
@@ -1098,6 +1160,12 @@ window.CSHub = window.CSHub || {};
     if (sec === 'my-timeline' && window.CSHub.network) return window.CSHub.network.renderMyTimeline();
     if (sec === 'skill-gap' && window.CSHub.network) return window.CSHub.network.renderSkillGap();
     if (sec === 'dev-leaderboard' && window.CSHub.network) return window.CSHub.network.renderDevLeaderboard();
+    if (window.CSHub.institutional) {
+      if (sec === 'my-supervisor') return window.CSHub.institutional.renderStudentSupervisionCard();
+      if (sec === 'supervision') return window.CSHub.institutional.renderProjectSupervision('student');
+      if (sec === 'comm-center') return window.CSHub.institutional.renderCommunicationCenter('student');
+      if (sec === 'research-hub') return window.CSHub.institutional.renderResearchHub('student');
+    }
     const s = store.getState();
     const D = window.CSHub.DATA;
     const p = s.studentProfile;
@@ -2421,6 +2489,12 @@ window.CSHub = window.CSHub || {};
 
     if (NETWORK_SECTIONS.includes(ui.activeSection) && window.CSHub.network) {
       window.CSHub.network.bind(root, rerender, {
+        onSwitchTab(next) { ui.activeSection = next; rerender(); }
+      });
+    }
+
+    if (INST_SECTIONS.includes(ui.activeSection) && window.CSHub.institutional) {
+      window.CSHub.institutional.bind(root, rerender, {
         onSwitchTab(next) { ui.activeSection = next; rerender(); }
       });
     }

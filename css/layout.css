@@ -961,10 +961,7 @@
 }
 
 @media (hover: none) and (pointer: coarse) {
-  .card-interactive:hover,
-  .tilt-3d:hover {
-    transform: none;
-  }
+  /* Do NOT flatten .tilt-3d transforms — JS pointer events drive real 3D tilt on touch too! */
   .btn,
   .nav-link,
   .mobile-nav-link,

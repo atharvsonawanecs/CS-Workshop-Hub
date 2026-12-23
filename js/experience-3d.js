@@ -59,8 +59,9 @@ window.CSHub = window.CSHub || {};
   function getQualityTier() {
     if (prefersReducedMotion()) return 'static';
     const sig = getHardwareSignals();
-    if (sig.saveData || (!sig.fineHover && sig.width < 768) || (sig.cores !== null && sig.cores <= 2)) return 'low';
-    if (!sig.fineHover || (sig.mem !== null && sig.mem <= 4)) return 'medium';
+    // Only downgrade genuinely constrained hardware/data-saver modes — NEVER disable 3D/motion solely because of mobile/tablet width!
+    if (sig.saveData || (sig.cores !== null && sig.cores <= 2)) return 'low';
+    if (sig.mem !== null && sig.mem <= 3) return 'medium';
     return 'high';
   }
 
@@ -628,9 +629,13 @@ window.CSHub = window.CSHub || {};
     let obs = null;
     if ('IntersectionObserver' in window) {
       obs = new IntersectionObserver((entries) => {
-        inView = Boolean(entries[0] && entries[0].isIntersecting);
+        const entry = entries[0];
+        const vh = window.innerHeight || 800;
+        const rect = entry && entry.boundingClientRect;
+        const trulyOffscreen = rect ? (rect.bottom < -20 || rect.top > vh + 20) : !entry.isIntersecting;
+        inView = Boolean(entry && (entry.isIntersecting || !trulyOffscreen));
         if (!inView) stopAll();
-      }, { threshold: 0.05 });
+      }, { threshold: 0 });
       obs.observe(card);
     }
     const onVis = () => { if (document.hidden) stopAll(); };
@@ -655,31 +660,95 @@ window.CSHub = window.CSHub || {};
   }
 
   /* ------------------------------------------------------------------------
-     3. Touch-Safe CSS 3D Card Tilt (Fine Hover Desktop Only)
+     3. Universal Cross-Device CSS 3D Card Tilt & Depth
+        Works with Mouse, Stylus & Touch (Pointer Events) while keeping
+        vertical page scrolling 100% natural on mobile & tablet.
      ------------------------------------------------------------------------ */
+  function getResponsive3DConfig() {
+    const w = window.innerWidth || 1024;
+    if (w <= 480) return { perspective: 720, maxDeg: 5.0, lift: -2 };
+    if (w <= 820) return { perspective: 820, maxDeg: 5.2, lift: -2 };
+    if (w <= 1280) return { perspective: 900, maxDeg: 4.5, lift: -2 };
+    return { perspective: 960, maxDeg: 4.8, lift: -2.5 };
+  }
+
+  function applyCardTilt(card, clientX, clientY) {
+    const rect = card.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const px = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const py = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+    const cfg = getResponsive3DConfig();
+    const maxDeg = card.classList.contains('hero-studio-3d') ? Math.min(1.8, cfg.maxDeg) : cfg.maxDeg;
+    const rx = ((0.5 - py) * maxDeg * 2).toFixed(2);
+    const ry = ((px - 0.5) * maxDeg * 2).toFixed(2);
+    card.style.setProperty('--glare-x', `${Math.round(px * 100)}%`);
+    card.style.setProperty('--glare-y', `${Math.round(py * 100)}%`);
+    card.style.transform = `perspective(${cfg.perspective}px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(${cfg.lift}px)`;
+    card.classList.add('is-tilting');
+  }
+
   function bindTiltCards() {
     if (tiltBound || prefersReducedMotion()) return;
     tiltBound = true;
     let activeCard = null;
-    const clearTilt = () => { if (activeCard) { activeCard.style.transform = ''; activeCard = null; } };
+    let activePointerId = null;
+    let releaseTimer = null;
+
+    const clearTilt = () => {
+      if (releaseTimer) { clearTimeout(releaseTimer); releaseTimer = null; }
+      if (activeCard) {
+        activeCard.style.transform = '';
+        activeCard.classList.remove('is-tilting');
+        activeCard = null;
+      }
+      activePointerId = null;
+    };
+
+    const scheduleRelease = (delayMs = 240) => {
+      if (releaseTimer) clearTimeout(releaseTimer);
+      releaseTimer = window.setTimeout(clearTilt, delayMs);
+    };
+
+    // Immediate touch / stylus / mouse press tilt (so mobile taps show real 3D depth!)
+    document.addEventListener('pointerdown', (e) => {
+      if (prefersReducedMotion()) return;
+      const card = e.target && e.target.closest ? e.target.closest('.tilt-3d, .hero-studio-3d') : null;
+      if (!card) return;
+      // Ignore direct form controls & buttons inside Hero Studio so typing/clicking stays rock-solid
+      if (e.target.closest('input, select, textarea, option')) return;
+      if (card.classList.contains('hero-studio-3d') && e.target.closest('button')) return;
+      if (activeCard && activeCard !== card) clearTilt();
+      activeCard = card;
+      activePointerId = e.pointerId;
+      if (releaseTimer) { clearTimeout(releaseTimer); releaseTimer = null; }
+      applyCardTilt(card, e.clientX, e.clientY);
+    }, { passive: true });
+
+    // Fine pointer hover OR active touch/stylus drag tilt
     document.addEventListener('pointermove', (e) => {
-      if (!hasFineHoverPointer() || prefersReducedMotion()) { clearTilt(); return; }
-      const card = e.target.closest('.tilt-3d');
+      if (prefersReducedMotion()) { clearTilt(); return; }
+      const isMouseHover = e.pointerType === 'mouse' || (e.pointerType !== 'touch' && hasFineHoverPointer());
+      const isActiveTouchDrag = e.pointerType === 'touch' && activeCard && e.pointerId === activePointerId;
+      if (!isMouseHover && !isActiveTouchDrag) return;
+      const card = isActiveTouchDrag ? activeCard : (e.target && e.target.closest ? e.target.closest('.tilt-3d, .hero-studio-3d') : null);
       if (activeCard && activeCard !== card) clearTilt();
       if (!card) return;
       activeCard = card;
-      const rect = card.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const px = (e.clientX - rect.left) / rect.width;
-      const py = (e.clientY - rect.top) / rect.height;
-      card.style.setProperty('--glare-x', `${Math.round(px * 100)}%`);
-      card.style.setProperty('--glare-y', `${Math.round(py * 100)}%`);
-      card.style.transform = `perspective(900px) rotateX(${((0.5 - py) * 4.5).toFixed(2)}deg) rotateY(${((px - 0.5) * 4.5).toFixed(2)}deg) translateY(-2px)`;
+      applyCardTilt(card, e.clientX, e.clientY);
+    }, { passive: true });
+
+    document.addEventListener('pointerup', (e) => {
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') scheduleRelease(280);
     }, { passive: true });
     document.addEventListener('pointercancel', clearTilt, { passive: true });
+    document.addEventListener('pointerleave', () => { if (hasFineHoverPointer()) clearTilt(); }, { passive: true });
     window.addEventListener('blur', clearTilt, { passive: true });
     window.addEventListener('resize', clearTilt, { passive: true });
-    window.addEventListener('scroll', clearTilt, { passive: true });
+    window.addEventListener('orientationchange', clearTilt, { passive: true });
+    window.addEventListener('scroll', () => {
+      // Smoothly clear tilt when user scrolls vertically past a card
+      if (activeCard && !hasFineHoverPointer()) clearTilt();
+    }, { passive: true });
     document.addEventListener('visibilitychange', () => { if (document.hidden) clearTilt(); });
   }
 
@@ -725,7 +794,8 @@ window.CSHub = window.CSHub || {};
   }
 
   function applyGsapMotion(root, token) {
-    if (getQualityTier() !== 'high') return;
+    const tier = getQualityTier();
+    if (tier !== 'high' && tier !== 'medium') return;
     loadScriptOnce(GSAP_CDN, () => Boolean(window.gsap))
       .then((ok) => (ok && token === activeViewToken) ? loadScriptOnce(ST_CDN, () => Boolean(window.ScrollTrigger)) : false)
       .then((ok) => {
@@ -735,11 +805,21 @@ window.CSHub = window.CSHub || {};
         revertGsapContext();
         gsapCtx = gsap.context(() => {
           const steps = root.querySelectorAll('.journey-step');
-          if (steps.length) gsap.from(steps, { y: 10, opacity: 0, duration: 0.34, stagger: 0.04, ease: 'power2.out', clearProps: 'transform,opacity', scrollTrigger: { trigger: steps[0].parentElement, start: 'top 92%', once: true } });
+          if (steps.length) gsap.from(steps, { y: 10, opacity: 0, duration: 0.34, stagger: 0.04, ease: 'power2.out', immediateRender: false, clearProps: 'transform,opacity', scrollTrigger: { trigger: steps[0].parentElement, start: 'top 98%', once: true } });
           const feed = root.querySelectorAll('.activity-feed-item');
-          if (feed.length) gsap.from(feed, { x: -12, opacity: 0, duration: 0.36, stagger: 0.05, ease: 'power2.out', clearProps: 'transform,opacity', scrollTrigger: { trigger: feed[0].parentElement, start: 'top 92%', once: true } });
+          if (feed.length) gsap.from(feed, { x: -12, opacity: 0, duration: 0.36, stagger: 0.05, ease: 'power2.out', immediateRender: false, clearProps: 'transform,opacity', scrollTrigger: { trigger: feed[0].parentElement, start: 'top 98%', once: true } });
         }, root);
-        refreshTimer = window.setTimeout(() => { if (token === activeViewToken && window.ScrollTrigger) { try { window.ScrollTrigger.refresh(); } catch { /* ignore */ } } }, 220);
+        refreshTimer = window.setTimeout(() => {
+          if (token !== activeViewToken) return;
+          if (window.ScrollTrigger) { try { window.ScrollTrigger.refresh(); } catch { /* ignore */ } }
+          // Fail-open guard: never leave GSAP targets stuck at opacity: 0 on mobile dynamic viewports
+          root.querySelectorAll('.journey-step, .activity-feed-item').forEach((el) => {
+            if (el.style && el.style.opacity === '0') {
+              el.style.opacity = '';
+              el.style.transform = '';
+            }
+          });
+        }, 1200);
       })
       .catch(() => {});
   }
@@ -765,6 +845,13 @@ window.CSHub = window.CSHub || {};
     bindMotionPrefWatcher();
     bindTiltCards();
 
+    // Subtle pointer-responsive 3D depth on the Hero Studio container across all devices (mouse + touch)
+    const heroStudio = root.querySelector('#hero-cs-studio');
+    if (heroStudio && !heroStudio.dataset.depthReady) {
+      heroStudio.dataset.depthReady = '1';
+      heroStudio.classList.add('hero-studio-3d');
+    }
+
     currentEngine = prefersReducedMotion() ? 'static' : 'cs-svg-css';
     activeCleanups.push(initHeroCodeStudio(root));
     activeCleanups.push(initAlgoVisualizer(root));
@@ -773,8 +860,25 @@ window.CSHub = window.CSHub || {};
       activeCleanups.push(window.CSHub.visuals.initElectronicsLab(root));
     }
 
-    const counters = root.querySelectorAll('[data-count-to]');
-    const revealAllCounters = () => counters.forEach(animateCounter);
+    const counters = Array.from(root.querySelectorAll('[data-count-to]'));
+    const animatedCounters = new Set();
+    const runCounterOnce = (el) => {
+      if (animatedCounters.has(el)) return;
+      animatedCounters.add(el);
+      animateCounter(el);
+    };
+    const revealAllCounters = () => counters.forEach(runCounterOnce);
+    const checkCountersInView = () => {
+      const vh = window.innerHeight || 800;
+      counters.forEach((el) => {
+        if (animatedCounters.has(el)) return;
+        const rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+        if (!rect || rect.top < vh + 80) {
+          runCounterOnce(el);
+          if (counterObs) { try { counterObs.unobserve(el); } catch { /* ignore */ } }
+        }
+      });
+    };
     if (prefersReducedMotion() || !('IntersectionObserver' in window)) {
       revealAllCounters();
     } else {
@@ -782,14 +886,14 @@ window.CSHub = window.CSHub || {};
         counterObs = new IntersectionObserver((entries, obs) => {
           entries.forEach((entry) => {
             if (entry.isIntersecting) {
-              animateCounter(entry.target);
+              runCounterOnce(entry.target);
               obs.unobserve(entry.target);
             }
           });
-        }, { threshold: 0.05, rootMargin: '0px 0px 40px 0px' });
+        }, { threshold: 0, rootMargin: '0px 0px 80px 0px' });
         counters.forEach((el) => {
           const rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
-          if (!rect || rect.top < (window.innerHeight || 800) + 40) animateCounter(el);
+          if (!rect || rect.top < (window.innerHeight || 800) + 80) runCounterOnce(el);
           else counterObs.observe(el);
         });
       } catch {
@@ -803,11 +907,13 @@ window.CSHub = window.CSHub || {};
       revealEls.forEach((el) => {
         if (el.classList.contains('is-in')) return;
         const rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
-        if (!rect || (rect.top < vh + 80 && rect.bottom > -40)) {
+        // Reveal elements entering viewport OR already scrolled past (handles anchor jumps & mobile inertia)
+        if (!rect || rect.top < vh + 100) {
           el.classList.add('is-in');
           if (revealObs) { try { revealObs.unobserve(el); } catch { /* ignore */ } }
         }
       });
+      checkCountersInView();
     };
 
     if (prefersReducedMotion() || !('IntersectionObserver' in window)) {
@@ -821,30 +927,40 @@ window.CSHub = window.CSHub || {};
               obs.unobserve(entry.target);
             }
           });
-        }, { threshold: 0.01, rootMargin: '0px 0px 48px 0px' });
+        }, { threshold: 0, rootMargin: '0px 0px 100px 0px' });
         revealEls.forEach((el) => revealObs.observe(el));
       } catch {
         revealEls.forEach((el) => el.classList.add('is-in'));
       }
-      // Synchronous initial check + scroll guard + fail-open timer so tall mobile sections NEVER stick at opacity: 0
+      // Synchronous initial check + passive touch/scroll/viewport guards so mobile NEVER sticks at opacity: 0
       markVisibleIfNear();
       const onScrollCheck = () => markVisibleIfNear();
       window.addEventListener('scroll', onScrollCheck, { passive: true });
+      window.addEventListener('touchmove', onScrollCheck, { passive: true });
+      window.addEventListener('touchend', onScrollCheck, { passive: true });
+      window.addEventListener('resize', onScrollCheck, { passive: true });
+      window.addEventListener('orientationchange', onScrollCheck, { passive: true });
+      const vv = window.visualViewport;
+      if (vv && vv.addEventListener) vv.addEventListener('resize', onScrollCheck, { passive: true });
+
       const failOpenTimer = window.setTimeout(() => {
         if (token === activeViewToken) markVisibleIfNear();
-        if (token === activeViewToken) {
-          // Force reveal any section left hidden after initial load so zero content stays invisible
-          revealEls.forEach((el) => {
-            if (!el.classList.contains('is-in')) {
-              const rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
-              if (rect && rect.top < (window.innerHeight || 800) * 1.4) el.classList.add('is-in');
-            }
-          });
-        }
       }, 900);
+      const safetyTimer = window.setTimeout(() => {
+        if (token !== activeViewToken) return;
+        // Final safety sweep for constrained mobile WebViews where IO may never fire
+        revealEls.forEach((el) => el.classList.add('is-in'));
+        revealAllCounters();
+      }, 2200);
       activeCleanups.push(() => {
         window.clearTimeout(failOpenTimer);
+        window.clearTimeout(safetyTimer);
         window.removeEventListener('scroll', onScrollCheck);
+        window.removeEventListener('touchmove', onScrollCheck);
+        window.removeEventListener('touchend', onScrollCheck);
+        window.removeEventListener('resize', onScrollCheck);
+        window.removeEventListener('orientationchange', onScrollCheck);
+        if (vv && vv.removeEventListener) vv.removeEventListener('resize', onScrollCheck);
       });
     }
 
