@@ -1,5 +1,5 @@
 /* CS Workshop Hub — Subpath-Safe Static Service Worker (GitHub Pages Ready) */
-const CACHE_NAME = 'cs-workshop-hub-v19';
+const CACHE_NAME = 'cs-workshop-hub-v20';
 const CORE_ASSETS = [
   './',
   './index.html',

@@ -622,19 +622,23 @@ window.CSHub = window.CSHub || {};
       walk();
     };
 
-    tabBtns.forEach((b) => b.addEventListener('click', onTab));
-    if (playBtn) playBtn.addEventListener('click', onPlay);
-    if (stepBtn) stepBtn.addEventListener('click', onStep);
-    if (shuffleBtn) shuffleBtn.addEventListener('click', onShuffle);
-    if (bsStepBtn) bsStepBtn.addEventListener('click', onBsStep);
-    if (bsResetBtn) bsResetBtn.addEventListener('click', onBsReset);
-    if (bstPlayBtn) bstPlayBtn.addEventListener('click', onBstPlay);
-    if (graphPlayBtn) graphPlayBtn.addEventListener('click', onGraphPlay);
-
     let autoDemoPlayed = false;
     let userTookControl = false;
     const origStopAll = stopAll;
     const userAct = (fn) => (e) => { userTookControl = true; fn(e); };
+    const wrappedTab = userAct(onTab);
+    const wrappedPlay = userAct(onPlay);
+    const wrappedStep = userAct(onStep);
+    const wrappedShuffle = userAct(onShuffle);
+
+    tabBtns.forEach((b) => b.addEventListener('click', wrappedTab));
+    if (playBtn) playBtn.addEventListener('click', wrappedPlay);
+    if (stepBtn) stepBtn.addEventListener('click', wrappedStep);
+    if (shuffleBtn) shuffleBtn.addEventListener('click', wrappedShuffle);
+    if (bsStepBtn) bsStepBtn.addEventListener('click', onBsStep);
+    if (bsResetBtn) bsResetBtn.addEventListener('click', onBsReset);
+    if (bstPlayBtn) bstPlayBtn.addEventListener('click', onBstPlay);
+    if (graphPlayBtn) graphPlayBtn.addEventListener('click', onGraphPlay);
 
     let obs = null;
     if ('IntersectionObserver' in window) {
@@ -678,15 +682,6 @@ window.CSHub = window.CSHub || {};
         sortTimer = window.setTimeout(loopSort, 520);
       }
     }
-
-    const wrappedTab = userAct(onTab);
-    const wrappedPlay = userAct(onPlay);
-    const wrappedStep = userAct(onStep);
-    const wrappedShuffle = userAct(onShuffle);
-    tabBtns.forEach((b) => { b.removeEventListener('click', onTab); b.addEventListener('click', wrappedTab); });
-    if (playBtn) { playBtn.removeEventListener('click', onPlay); playBtn.addEventListener('click', wrappedPlay); }
-    if (stepBtn) { stepBtn.removeEventListener('click', onStep); stepBtn.addEventListener('click', wrappedStep); }
-    if (shuffleBtn) { shuffleBtn.removeEventListener('click', onShuffle); shuffleBtn.addEventListener('click', wrappedShuffle); }
 
     return function cleanup() {
       origStopAll();
@@ -792,24 +787,30 @@ window.CSHub = window.CSHub || {};
     document.addEventListener('visibilitychange', () => { if (document.hidden) clearTilt(); });
   }
 
-  /* Touch/mobile scroll-linked 3D depth playback (keeps desktop hover 100% untouched!) */
+  /* Touch/mobile scroll-linked + idle ambient 3D playback (desktop hover stays 100% untouched!) */
   function initMobileScroll3D(root) {
     if (prefersReducedMotion() || hasFineHoverPointer()) return () => {};
     const cards = Array.from(root.querySelectorAll('.tilt-3d, .hero-studio-3d'));
     if (!cards.length) return () => {};
-    let rafId = null;
+    let scrollRaf = null;
+    let ambientRaf = null;
     let disposed = false;
+    let heroInView = true;
 
-    const update = () => {
-      rafId = null;
+    const heroStudio = root.querySelector('.hero-studio-3d');
+    cards.forEach((c) => c.classList.add('is-scroll-driven'));
+
+    const updateScroll = () => {
+      scrollRaf = null;
       if (disposed || prefersReducedMotion() || hasFineHoverPointer()) return;
       const vh = window.innerHeight || 800;
       const cfg = getResponsive3DConfig();
       cards.forEach((card) => {
         if (card.classList.contains('is-tilting')) return; // yield to active touch press
+        if (card === heroStudio && heroInView) return; // ambient loop smoothly animates visible hero studio
         const rect = card.getBoundingClientRect ? card.getBoundingClientRect() : null;
         if (!rect || rect.bottom < -40 || rect.top > vh + 40) return;
-        const center = (rect.top + rect.height / 2) / vh; // 0 (top) .. 1 (bottom)
+        const center = (rect.top + rect.height / 2) / vh;
         const offset = Math.max(-1, Math.min(1, (0.5 - center) * 2));
         const maxDeg = card.classList.contains('hero-studio-3d') ? 1.6 : Math.min(3.8, cfg.maxDeg);
         const rx = (offset * maxDeg).toFixed(2);
@@ -820,24 +821,75 @@ window.CSHub = window.CSHub || {};
       });
     };
 
-    const schedule = () => {
-      if (rafId || disposed) return;
-      rafId = requestAnimationFrame(update);
+    const scheduleScroll = () => {
+      if (scrollRaf || disposed) return;
+      scrollRaf = requestAnimationFrame(updateScroll);
     };
 
-    update(); // immediate playback pose on mount
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('touchmove', schedule, { passive: true });
-    window.addEventListener('resize', schedule, { passive: true });
-    window.addEventListener('orientationchange', schedule, { passive: true });
+    // Continuous gentle 3D breathing + glare drift on the visible Hero Studio on mobile/iPhone
+    // so motion visibly plays right away even without hovering or scrolling!
+    const t0 = performance.now ? performance.now() : Date.now();
+    const tickAmbient = (now) => {
+      ambientRaf = null;
+      if (disposed || document.hidden || prefersReducedMotion() || hasFineHoverPointer()) return;
+      if (heroStudio && heroInView && !heroStudio.classList.contains('is-tilting')) {
+        const ts = typeof now === 'number' ? now : (performance.now ? performance.now() : Date.now());
+        const phase = (ts - t0) / 1400;
+        const cfg = getResponsive3DConfig();
+        const rx = (Math.sin(phase) * 1.4).toFixed(2);
+        const ry = (Math.cos(phase * 0.85) * 1.75).toFixed(2);
+        heroStudio.style.setProperty('--glare-x', `${Math.round(50 + Math.cos(phase * 0.85) * 26)}%`);
+        heroStudio.style.setProperty('--glare-y', `${Math.round(50 + Math.sin(phase) * 22)}%`);
+        heroStudio.style.transform = `perspective(${cfg.perspective}px) rotateX(${rx}deg) rotateY(${ry}deg)`;
+      }
+      if (heroInView && !disposed) {
+        ambientRaf = requestAnimationFrame(tickAmbient);
+      }
+    };
+
+    let heroObs = null;
+    if (heroStudio && 'IntersectionObserver' in window) {
+      heroObs = new IntersectionObserver((entries) => {
+        heroInView = Boolean(entries[0] && entries[0].isIntersecting);
+        if (heroInView && !ambientRaf && !document.hidden && !disposed) {
+          ambientRaf = requestAnimationFrame(tickAmbient);
+        }
+      }, { threshold: 0 });
+      heroObs.observe(heroStudio);
+    }
+
+    const onVis = () => {
+      if (document.hidden) {
+        if (ambientRaf) { cancelAnimationFrame(ambientRaf); ambientRaf = null; }
+      } else if (heroStudio && heroInView && !ambientRaf && !disposed) {
+        ambientRaf = requestAnimationFrame(tickAmbient);
+      }
+    };
+
+    updateScroll();
+    if (heroStudio) ambientRaf = requestAnimationFrame(tickAmbient);
+    window.addEventListener('scroll', scheduleScroll, { passive: true });
+    window.addEventListener('touchmove', scheduleScroll, { passive: true });
+    window.addEventListener('touchend', scheduleScroll, { passive: true });
+    window.addEventListener('resize', scheduleScroll, { passive: true });
+    window.addEventListener('orientationchange', scheduleScroll, { passive: true });
+    const vv = window.visualViewport;
+    if (vv && vv.addEventListener) vv.addEventListener('resize', scheduleScroll, { passive: true });
+    document.addEventListener('visibilitychange', onVis);
 
     return function cleanup() {
       disposed = true;
-      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('touchmove', schedule);
-      window.removeEventListener('resize', schedule);
-      window.removeEventListener('orientationchange', schedule);
+      if (scrollRaf) { cancelAnimationFrame(scrollRaf); scrollRaf = null; }
+      if (ambientRaf) { cancelAnimationFrame(ambientRaf); ambientRaf = null; }
+      if (heroObs) heroObs.disconnect();
+      cards.forEach((c) => c.classList.remove('is-scroll-driven'));
+      window.removeEventListener('scroll', scheduleScroll);
+      window.removeEventListener('touchmove', scheduleScroll);
+      window.removeEventListener('touchend', scheduleScroll);
+      window.removeEventListener('resize', scheduleScroll);
+      window.removeEventListener('orientationchange', scheduleScroll);
+      if (vv && vv.removeEventListener) vv.removeEventListener('resize', scheduleScroll);
+      document.removeEventListener('visibilitychange', onVis);
     };
   }
 

@@ -387,7 +387,9 @@ window.CSHub = window.CSHub || {};
     if (currentRoute === 'dashboard' && !store.getState().session.role) currentRoute = 'login';
     rerender();
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+        if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
+      }).catch(() => {});
     }
   }
 
