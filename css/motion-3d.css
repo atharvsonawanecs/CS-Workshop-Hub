@@ -821,6 +821,7 @@
 
 .qr-scan-line {
   position: absolute;
+  top: 0;
   left: 6%;
   right: 6%;
   height: 3px;
@@ -1339,6 +1340,7 @@
   stroke-width: 1.8;
   stroke-dasharray: 6 30;
   fill: none;
+  will-change: stroke-dashoffset;
   animation: nnFlow 2.6s linear infinite;
 }
 
@@ -1380,6 +1382,7 @@
 
 .cyber-scan-beam {
   position: absolute;
+  top: 0;
   left: 0;
   right: 0;
   height: 2px;
@@ -1537,6 +1540,7 @@
   stroke: #39B8D5;
   stroke-width: 2;
   stroke-dasharray: 8 28;
+  will-change: stroke-dashoffset;
   animation: nnFlow 2s linear infinite;
 }
 
@@ -1786,6 +1790,7 @@
 }
 
 .svg-flow-dash {
+  will-change: stroke-dashoffset;
   animation: nnFlow 2.6s linear infinite;
 }
 

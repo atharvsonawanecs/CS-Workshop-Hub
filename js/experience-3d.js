@@ -423,8 +423,13 @@ window.CSHub = window.CSHub || {};
 
     renderSkillChips();
     renderHistory();
-    // Compute & show initial valid deterministic recommendation immediately!
+    // Compute & show initial valid deterministic recommendation immediately, then play the live 6-step sequence once!
     executeEngine(false, false);
+    if (!reduced) {
+      later(() => {
+        if (!disposed && !isRunning) executeEngine(false, true);
+      }, 420);
+    }
 
     return function cleanup() {
       disposed = true;
@@ -626,6 +631,11 @@ window.CSHub = window.CSHub || {};
     if (bstPlayBtn) bstPlayBtn.addEventListener('click', onBstPlay);
     if (graphPlayBtn) graphPlayBtn.addEventListener('click', onGraphPlay);
 
+    let autoDemoPlayed = false;
+    let userTookControl = false;
+    const origStopAll = stopAll;
+    const userAct = (fn) => (e) => { userTookControl = true; fn(e); };
+
     let obs = null;
     if ('IntersectionObserver' in window) {
       obs = new IntersectionObserver((entries) => {
@@ -634,24 +644,58 @@ window.CSHub = window.CSHub || {};
         const rect = entry && entry.boundingClientRect;
         const trulyOffscreen = rect ? (rect.bottom < -20 || rect.top > vh + 20) : !entry.isIntersecting;
         inView = Boolean(entry && (entry.isIntersecting || !trulyOffscreen));
-        if (!inView) stopAll();
+        if (!inView) {
+          origStopAll();
+        } else if (!reduced && !autoDemoPlayed && !userTookControl && !sorting) {
+          autoDemoPlayed = true;
+          sorting = true;
+          if (playBtn) playBtn.textContent = 'Pause';
+          loopSort();
+        }
       }, { threshold: 0 });
       obs.observe(card);
     }
-    const onVis = () => { if (document.hidden) stopAll(); };
+    const onVis = () => {
+      if (document.hidden) origStopAll();
+      else if (inView && !reduced && autoDemoPlayed && !userTookControl && iIdx < arr.length - 1 && !sorting) {
+        sorting = true;
+        if (playBtn) playBtn.textContent = 'Pause';
+        loopSort();
+      }
+    };
     document.addEventListener('visibilitychange', onVis);
 
     drawBars();
     drawBinarySearch();
 
+    // Also kick off auto-demo if card is already visible on mount
+    if (!reduced && !autoDemoPlayed && card.getBoundingClientRect) {
+      const r0 = card.getBoundingClientRect();
+      if (r0 && r0.top < (window.innerHeight || 800) && r0.bottom > 0) {
+        autoDemoPlayed = true;
+        sorting = true;
+        if (playBtn) playBtn.textContent = 'Pause';
+        sortTimer = window.setTimeout(loopSort, 520);
+      }
+    }
+
+    const wrappedTab = userAct(onTab);
+    const wrappedPlay = userAct(onPlay);
+    const wrappedStep = userAct(onStep);
+    const wrappedShuffle = userAct(onShuffle);
+    tabBtns.forEach((b) => { b.removeEventListener('click', onTab); b.addEventListener('click', wrappedTab); });
+    if (playBtn) { playBtn.removeEventListener('click', onPlay); playBtn.addEventListener('click', wrappedPlay); }
+    if (stepBtn) { stepBtn.removeEventListener('click', onStep); stepBtn.addEventListener('click', wrappedStep); }
+    if (shuffleBtn) { shuffleBtn.removeEventListener('click', onShuffle); shuffleBtn.addEventListener('click', wrappedShuffle); }
+
     return function cleanup() {
-      stopAll();
+      origStopAll();
       if (obs) obs.disconnect();
       document.removeEventListener('visibilitychange', onVis);
-      tabBtns.forEach((b) => b.removeEventListener('click', onTab));
-      if (playBtn) playBtn.removeEventListener('click', onPlay);
-      if (stepBtn) stepBtn.removeEventListener('click', onStep);
-      if (shuffleBtn) shuffleBtn.removeEventListener('click', onShuffle);
+      tabBtns.forEach((b) => b.removeEventListener('click', wrappedTab));
+      if (playBtn) playBtn.removeEventListener('click', wrappedPlay);
+      if (stepBtn) stepBtn.removeEventListener('click', wrappedStep);
+      if (shuffleBtn) shuffleBtn.removeEventListener('click', wrappedShuffle);
       if (bsStepBtn) bsStepBtn.removeEventListener('click', onBsStep);
       if (bsResetBtn) bsResetBtn.removeEventListener('click', onBsReset);
       if (bstPlayBtn) bstPlayBtn.removeEventListener('click', onBstPlay);
@@ -738,18 +782,63 @@ window.CSHub = window.CSHub || {};
     }, { passive: true });
 
     document.addEventListener('pointerup', (e) => {
-      if (e.pointerType === 'touch' || e.pointerType === 'pen') scheduleRelease(280);
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') scheduleRelease(420);
     }, { passive: true });
     document.addEventListener('pointercancel', clearTilt, { passive: true });
     document.addEventListener('pointerleave', () => { if (hasFineHoverPointer()) clearTilt(); }, { passive: true });
     window.addEventListener('blur', clearTilt, { passive: true });
     window.addEventListener('resize', clearTilt, { passive: true });
     window.addEventListener('orientationchange', clearTilt, { passive: true });
-    window.addEventListener('scroll', () => {
-      // Smoothly clear tilt when user scrolls vertically past a card
-      if (activeCard && !hasFineHoverPointer()) clearTilt();
-    }, { passive: true });
     document.addEventListener('visibilitychange', () => { if (document.hidden) clearTilt(); });
+  }
+
+  /* Touch/mobile scroll-linked 3D depth playback (keeps desktop hover 100% untouched!) */
+  function initMobileScroll3D(root) {
+    if (prefersReducedMotion() || hasFineHoverPointer()) return () => {};
+    const cards = Array.from(root.querySelectorAll('.tilt-3d, .hero-studio-3d'));
+    if (!cards.length) return () => {};
+    let rafId = null;
+    let disposed = false;
+
+    const update = () => {
+      rafId = null;
+      if (disposed || prefersReducedMotion() || hasFineHoverPointer()) return;
+      const vh = window.innerHeight || 800;
+      const cfg = getResponsive3DConfig();
+      cards.forEach((card) => {
+        if (card.classList.contains('is-tilting')) return; // yield to active touch press
+        const rect = card.getBoundingClientRect ? card.getBoundingClientRect() : null;
+        if (!rect || rect.bottom < -40 || rect.top > vh + 40) return;
+        const center = (rect.top + rect.height / 2) / vh; // 0 (top) .. 1 (bottom)
+        const offset = Math.max(-1, Math.min(1, (0.5 - center) * 2));
+        const maxDeg = card.classList.contains('hero-studio-3d') ? 1.6 : Math.min(3.8, cfg.maxDeg);
+        const rx = (offset * maxDeg).toFixed(2);
+        const ry = (Math.sin(center * Math.PI) * (maxDeg * 0.45)).toFixed(2);
+        card.style.setProperty('--glare-x', `${Math.round(50 + offset * 28)}%`);
+        card.style.setProperty('--glare-y', `${Math.round(Math.max(10, Math.min(90, center * 100)))}%`);
+        card.style.transform = `perspective(${cfg.perspective}px) rotateX(${rx}deg) rotateY(${ry}deg)`;
+      });
+    };
+
+    const schedule = () => {
+      if (rafId || disposed) return;
+      rafId = requestAnimationFrame(update);
+    };
+
+    update(); // immediate playback pose on mount
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('touchmove', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    window.addEventListener('orientationchange', schedule, { passive: true });
+
+    return function cleanup() {
+      disposed = true;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('touchmove', schedule);
+      window.removeEventListener('resize', schedule);
+      window.removeEventListener('orientationchange', schedule);
+    };
   }
 
   function animateCounter(el) {
@@ -761,7 +850,7 @@ window.CSHub = window.CSHub || {};
     if (!Number.isFinite(target) || prefersReducedMotion()) { el.textContent = `${raw}${suffix}`; return; }
     const dur = 620, start = performance.now();
     function step(now) {
-      const t = Math.min(1, (now - start) / dur);
+      const t = Math.max(0, Math.min(1, (now - start) / dur));
       el.textContent = `${Math.round(target * (1 - Math.pow(1 - t, 3)))}${suffix}`;
       if (t < 1) el._counterRaf = requestAnimationFrame(step);
       else el._counterRaf = null;
@@ -855,6 +944,7 @@ window.CSHub = window.CSHub || {};
     currentEngine = prefersReducedMotion() ? 'static' : 'cs-svg-css';
     activeCleanups.push(initHeroCodeStudio(root));
     activeCleanups.push(initAlgoVisualizer(root));
+    activeCleanups.push(initMobileScroll3D(root));
     if (window.CSHub.visuals) {
       activeCleanups.push(window.CSHub.visuals.initMathLab(root));
       activeCleanups.push(window.CSHub.visuals.initElectronicsLab(root));

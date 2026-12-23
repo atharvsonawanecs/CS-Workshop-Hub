@@ -1,5 +1,5 @@
 /* CS Workshop Hub — Subpath-Safe Static Service Worker (GitHub Pages Ready) */
-const CACHE_NAME = 'cs-workshop-hub-v18';
+const CACHE_NAME = 'cs-workshop-hub-v19';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -62,9 +62,30 @@ self.addEventListener('fetch', (event) => {
   const scope = (self.registration && self.registration.scope) || `${self.location.origin}/`;
   if (!reqUrl.href.startsWith(scope)) return;
 
-  if (event.request.mode === 'navigate') {
+  // Network-first for HTML, CSS, JS & manifest so mobile browsers never get stuck on stale animation files
+  const isCodeOrDoc =
+    event.request.mode === 'navigate' ||
+    /\.(css|js|webmanifest|html)(\?|$)/i.test(reqUrl.pathname);
+
+  if (isCodeOrDoc) {
     event.respondWith(
-      fetch(event.request).catch(() => caches.match('./index.html').then((r) => r || Response.error()))
+      fetch(event.request)
+        .then((res) => {
+          if (res && res.status === 200 && res.type === 'basic') {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return res;
+        })
+        .catch(() =>
+          caches.match(event.request).then((cached) => {
+            if (cached) return cached;
+            if (event.request.mode === 'navigate') {
+              return caches.match('./index.html').then((r) => r || Response.error());
+            }
+            return Response.error();
+          })
+        )
     );
     return;
   }
